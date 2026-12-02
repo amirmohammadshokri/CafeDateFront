@@ -1,0 +1,27 @@
+<aside class="sidebar" [class.is-open]="opened()">
+  <a class="brand" routerLink="/dashboard" (click)="closed.emit()"
+    ><img src="icons/logo.svg" alt="" width="44" height="44" /><span
+      >کافه‌دیت<small>مدیریت سامانه</small></span
+    ></a
+  >
+  <div class="sidebar-section">فضای مدیریت</div>
+  <nav aria-label="منوی اصلی">
+    <a routerLink="/dashboard" routerLinkActive="active" (click)="closed.emit()"
+      ><i class="pi pi-th-large"></i>نمای کلی</a
+    >
+    @if (session.has('Users.Read')) {
+    <a routerLink="/users" routerLinkActive="active" (click)="closed.emit()"
+      ><i class="pi pi-users"></i>کاربران<span class="nav-dot"></span
+    ></a>
+    } @if (session.has('Roles.Read')) {
+    <a routerLink="/roles" routerLinkActive="active" (click)="closed.emit()"
+      ><i class="pi pi-shield"></i>نقش‌ها و دسترسی‌ها</a
+    >
+    }
+  </nav>
+  <div class="sidebar-footer">
+    <span class="connection-dot"></span>پنل مدیریت کافه‌دیت<small>فضایی برای ارتباط‌های بهتر</small>
+  </div>
+</aside>
+@if (opened()) {
+<button class="sidebar-backdrop" aria-label="بستن منو" (click)="closed.emit()"></button> }

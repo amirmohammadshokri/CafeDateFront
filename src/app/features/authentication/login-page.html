@@ -1,0 +1,80 @@
+<div class="login-screen">
+  <section class="login-story">
+    <a class="brand light" href="/"
+      ><img src="icons/logo.svg" alt="" width="48" height="48" /><span
+        >کافه‌دیت<small>فضایی برای ارتباط‌های بهتر</small></span
+      ></a
+    >
+    <div class="story-copy">
+      <span class="eyebrow">مدیریت، با نگاهی روشن‌تر</span>
+      <h1>پشت هر ارتباط خوب،<br />یک تجربهٔ خوب است.</h1>
+      <p>از همین‌جا، کاربران و دسترسی‌های سامانه را<br />با دقت و آرامش مدیریت کنید.</p>
+      <div class="story-art" aria-hidden="true">
+        <div class="orbit"></div>
+        <span class="art-cup"><i class="pi pi-heart"></i></span><span class="art-spark">✦</span>
+      </div>
+    </div>
+    <small class="story-footer">CAFE DATE · MANAGEMENT</small>
+  </section>
+  <section class="login-panel">
+    <div class="login-box">
+      <span class="eyebrow">خوش آمدید</span>
+      <h2>ورود به پنل مدیریت</h2>
+      <p class="muted">اطلاعات حساب شرکت را وارد کنید.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        @if (error()) {
+        <div class="alert error" role="alert">{{error()}}</div>
+        }
+        <div class="field">
+          <label for="username">نام کاربری</label
+          ><input
+            id="username"
+            pInputText
+            formControlName="userName"
+            autocomplete="username"
+            dir="ltr"
+            placeholder="نام کاربری شما"
+          /><app-field-error [control]="form.controls.userName" />
+        </div>
+        <div class="field">
+          <label for="password">رمز عبور</label
+          ><input
+            id="password"
+            pInputText
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            dir="ltr"
+            placeholder="رمز عبور"
+          /><app-field-error [control]="form.controls.password" />
+        </div>
+        <details class="two-factor">
+          <summary>کد ورود دومرحله‌ای دارم</summary>
+          <div class="field">
+            <label for="twofactor">کد تأیید دومرحله‌ای</label
+            ><input
+              id="twofactor"
+              pInputText
+              formControlName="twoFactorCode"
+              autocomplete="one-time-code"
+              inputmode="numeric"
+              dir="ltr"
+            />
+          </div>
+        </details>
+        <p-button
+          type="submit"
+          label="ورود به حساب"
+          icon="pi pi-arrow-left"
+          iconPos="right"
+          [loading]="busy()"
+          styleClass="login-submit"
+          ariaLabel="ورود به حساب"
+        />
+      </form>
+      <div class="login-note">
+        <i class="pi pi-lock"></i>دسترسی به این بخش مخصوص اعضای مجاز شرکت است.
+      </div>
+    </div>
+  </section>
+</div>

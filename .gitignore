@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+*.log
+.env*
+.vscode/
+.idea/
+
+*.pem
+*.key
+*.pfx
+coverage/

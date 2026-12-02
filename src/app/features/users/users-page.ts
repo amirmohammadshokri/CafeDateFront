@@ -1,0 +1,188 @@
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Subject,
+  EMPTY,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  switchMap,
+} from 'rxjs';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { DialogModule } from 'primeng/dialog';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { SessionStore } from '../../core/auth/session.store';
+import { FieldError } from '../../shared/components/field-error';
+import { applyApiError } from '../../shared/models/api-error';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TagModule } from 'primeng/tag';
+import { UserViewModel } from './models/user';
+import { UsersApi } from './services/users-api';
+import { RolesApi } from '../roles/services/roles-api';
+@Component({
+  selector: 'app-users-page',
+  imports: [
+    ReactiveFormsModule,
+    DecimalPipe,
+    ButtonModule,
+    InputTextModule,
+    TableModule,
+    PaginatorModule,
+    DialogModule,
+    MultiSelectModule,
+    ToggleSwitchModule,
+    TagModule,
+    FieldError,
+  ],
+  templateUrl: './users-page.html',
+})
+export class UsersPage implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(UsersApi);
+  private readonly rolesApi = inject(RolesApi);
+  private readonly destroy = inject(DestroyRef);
+  readonly session = inject(SessionStore);
+  readonly items = signal<UserViewModel[]>([]);
+  readonly total = signal(0);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly formError = signal('');
+  readonly success = signal('');
+  readonly roleOptions = signal<{ label: string; value: string }[]>([]);
+  readonly searches = new Subject<string>();
+  private readonly requests = new Subject<void>();
+  skip = 0;
+  take = 20;
+  search = '';
+  dialogVisible = false;
+  editing: UserViewModel | null = null;
+  readonly form = this.fb.nonNullable.group({
+    userName: [
+      '',
+      [Validators.required, Validators.maxLength(64), Validators.pattern('^[a-zA-Z0-9_.-]+$')],
+    ],
+    email: ['', [Validators.email, Validators.maxLength(256)]],
+    phoneNumber: ['', Validators.maxLength(30)],
+    isActive: [true],
+    roles: this.fb.nonNullable.control<string[]>([]),
+    password: ['', Validators.maxLength(128)],
+  });
+  constructor() {
+    this.requests
+      .pipe(
+        switchMap(() => {
+          this.loading.set(true);
+          this.error.set('');
+          return this.api.list(this.search, this.skip, this.take).pipe(
+            catchError((error) => {
+              this.error.set(applyApiError(error));
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe((page) => {
+        this.items.set(page.items);
+        this.total.set(page.totalCount);
+      });
+    this.searches
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroy))
+      .subscribe((search) => {
+        this.search = search;
+        this.skip = 0;
+        this.load();
+      });
+  }
+  ngOnInit(): void {
+    this.load();
+  }
+  load(): void {
+    this.requests.next();
+  }
+  page(event: PaginatorState): void {
+    this.skip = event.first ?? 0;
+    this.take = event.rows ?? 20;
+    this.load();
+  }
+  open(user: UserViewModel | null): void {
+    this.editing = user;
+    this.formError.set('');
+    this.success.set('');
+    this.form.reset({
+      userName: user?.userName ?? '',
+      email: user?.email ?? '',
+      phoneNumber: user?.phoneNumber ?? '',
+      isActive: user?.isActive ?? true,
+      roles: user?.roles ?? [],
+      password: '',
+    });
+    this.form.controls.password.setValidators(
+      user
+        ? [Validators.maxLength(128)]
+        : [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+    );
+    this.form.controls.password.updateValueAndValidity();
+    this.dialogVisible = true;
+    if (this.session.has('Roles.Read')) {
+      this.loadRoleOptions();
+    } else {
+      this.roleOptions.set((user?.roles ?? []).map((name) => ({ label: name, value: name })));
+    }
+  }
+  loadRoleOptions(search = ''): void {
+    if (!this.session.has('Roles.Read')) {
+      return;
+    }
+    this.rolesApi
+      .list(search, 0, 100)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (page) => {
+          const names = Array.from(
+            new Set([...page.items.map((role) => role.name), ...this.form.controls.roles.value]),
+          );
+          this.roleOptions.set(names.map((name) => ({ label: name, value: name })));
+        },
+        error: (error) => this.formError.set(applyApiError(error)),
+      });
+  }
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    this.formError.set('');
+    const value = this.form.getRawValue();
+    const input = {
+      ...value,
+      email: value.email.trim() || null,
+      phoneNumber: value.phoneNumber.trim() || null,
+      password: this.editing ? null : value.password,
+      version: this.editing?.version ?? null,
+    };
+    this.api
+      .save(this.editing?.publicId ?? null, input)
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe({
+        next: () => {
+          this.dialogVisible = false;
+          this.success.set(this.editing ? 'تغییرات کاربر ذخیره شد.' : 'کاربر جدید ایجاد شد.');
+          this.load();
+        },
+        error: (error) => this.formError.set(applyApiError(error, this.form)),
+      });
+  }
+}
