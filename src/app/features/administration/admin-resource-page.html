@@ -1,0 +1,338 @@
+<header class="page-heading">
+  <div><h1>{{ config.title }}</h1></div>
+  @if (config.creatable && allowed('Create')) {
+  <p-button [label]="config.singular + ' جدید'" icon="pi pi-plus" (onClick)="open(null)" />
+  }
+</header>
+
+@if (key === 'profile-options' || key === 'selection-rules') {
+<nav class="resource-tabs" aria-label="تنظیمات پروفایل">
+  <a routerLink="/profile-options" [class.active]="key === 'profile-options'">گزینه‌های پروفایل</a>
+  <a routerLink="/selection-rules" [class.active]="key === 'selection-rules'">قوانین انتخاب</a>
+</nav>
+} @if (error()) {
+<p class="alert error" role="alert">{{ error() }}</p>
+} @if (success()) {
+<p class="alert success" role="status">{{ success() }}</p>
+}
+
+<section class="data-panel" [attr.aria-label]="config.title" [attr.aria-busy]="loading()">
+  <div class="table-toolbar">
+    <div class="panel-title">
+      <i class="pi" [class]="config.icon" aria-hidden="true"></i>
+      <h2>فهرست {{ config.title }}</h2>
+      <span class="count-badge">{{ total() | number }}</span>
+    </div>
+    <div class="table-actions">
+      @if (config.searchable) {
+      <form class="resource-search" (ngSubmit)="search()">
+        <input
+          class="resource-control"
+          name="search"
+          aria-label="جست‌وجو"
+          placeholder="جست‌وجو…"
+          [(ngModel)]="searchInput"
+        />
+        <p-button
+          type="submit"
+          [outlined]="true"
+          icon="pi pi-search"
+          ariaLabel="جست‌وجو"
+          [disabled]="loading()"
+        />
+      </form>
+      } @if (key === 'profile-options') {
+      <select
+        class="resource-control"
+        aria-label="دسته گزینه‌ها"
+        [(ngModel)]="optionType"
+        (ngModelChange)="load(0)"
+      >
+        <option value="">همه دسته‌ها</option>
+        @for (type of optionTypes; track type.value) {
+        <option [value]="type.value">{{ type.label }}</option>
+        }
+      </select>
+      }
+      <p-button
+        icon="pi pi-refresh"
+        ariaLabel="تازه‌سازی"
+        [outlined]="true"
+        (onClick)="load()"
+        [disabled]="loading()"
+      />
+    </div>
+  </div>
+
+  <div class="resource-table-scroll">
+    <table class="resource-table">
+      <thead>
+        <tr>
+          @for (column of config.columns; track column.label) {
+          <th scope="col">{{ column.label }}</th>
+          }
+          <th scope="col">عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track id(row)) {
+        <tr>
+          @for (column of config.columns; track column.label) {
+          <td [attr.dir]="column.ltr ? 'ltr' : null">
+            @if (column.key === 'isActive') {
+            <span class="resource-badge" [class.inactive]="!row['isActive']"
+              >{{ row['isActive'] ? 'فعال' : 'غیرفعال' }}</span
+            >
+            } @else { {{ cell(row, column) }} }
+          </td>
+          }
+          <td>
+            <div class="row-tools">
+              <p-button
+                icon="pi pi-eye"
+                [text]="true"
+                size="small"
+                title="مشاهده"
+                ariaLabel="مشاهده"
+                (onClick)="open(row, true)"
+              />
+              @if (canEdit(row)) {
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                size="small"
+                title="ویرایش"
+                ariaLabel="ویرایش"
+                (onClick)="open(row)"
+              />
+              @if (config.toggle) {
+              <p-button
+                icon="pi pi-power-off"
+                [text]="true"
+                size="small"
+                [disabled]="operating()"
+                [title]="row['isActive'] ? 'غیرفعال‌سازی' : 'فعال‌سازی'"
+                [ariaLabel]="row['isActive'] ? 'غیرفعال‌سازی' : 'فعال‌سازی'"
+                (onClick)="toggle(row)"
+              />
+              } } @if (config.deletable && allowed('Delete')) {
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                size="small"
+                severity="danger"
+                title="حذف"
+                ariaLabel="حذف"
+                (onClick)="confirmDelete(row)"
+              />
+              }
+            </div>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td [attr.colspan]="config.columns.length + 1" class="empty-state">
+            @if (loading()) { <span role="status">در حال بارگذاری…</span> } @else if (error()) {
+            <span>بارگذاری فهرست انجام نشد.</span> } @else { <span>موردی پیدا نشد.</span> }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (key !== 'selection-rules' && total() > 0) {
+  <footer class="table-footer">
+    <span
+      >{{ (offset() + 1) | number }} تا {{ (offset() + rows().length) | number }} از {{ total() |
+      number }}</span
+    >
+    <div class="row-tools">
+      <select
+        class="resource-control"
+        aria-label="تعداد در صفحه"
+        [ngModel]="size()"
+        (ngModelChange)="changeSize($event)"
+        [disabled]="loading()"
+      >
+        @for (value of [10, 20, 50, 100]; track value) {
+        <option [ngValue]="value">{{ value | number }}</option>
+        }
+      </select>
+      <p-button
+        label="قبلی"
+        [outlined]="true"
+        [disabled]="loading() || offset() === 0"
+        (onClick)="load(offset() - size())"
+      />
+      <p-button
+        label="بعدی"
+        [outlined]="true"
+        [disabled]="loading() || offset() + size() >= total()"
+        (onClick)="load(offset() + size())"
+      />
+    </div>
+  </footer>
+  }
+</section>
+
+<app-base-modal
+  [visible]="editorOpen()"
+  (visibleChange)="!$event && close()"
+  [title]="readOnly ? 'مشاهده ' + config.singular : current ? 'ویرایش ' + config.singular : 'افزودن ' + config.singular"
+  [busy]="saving()"
+  [size]="key === 'user-info' || key === 'appointment-places' ? 'wide' : 'large'"
+>
+  @if (editorLoading()) {
+  <p class="empty-state" role="status">در حال بارگذاری اطلاعات…</p>
+  } @else if (editorOpen()) { @if (lookupError()) {
+  <p class="alert error" role="alert">{{ lookupError() }}</p>
+  } @if (editorError()) {
+  <p class="alert error" role="alert">{{ editorError() }}</p>
+  } @if (current && key !== 'selection-rules') {
+  <p class="resource-identifier">شناسه <bdi>{{ id(current) }}</bdi></p>
+  }
+  <form #editor="ngForm" (ngSubmit)="save(editor)">
+    @for (group of groups(); track group.title) {
+    <section class="resource-form-group">
+      @if (group.title) {
+      <h3>{{ group.title }}</h3>
+      }
+      <div class="form-grid">
+        @for (field of group.fields; track field.key) {
+        <div class="field" [class.full]="field.kind === 'textarea' || field.kind === 'multiple'">
+          <label [for]="'editor-' + field.key"
+            >{{ field.label }} @if (field.required) { <span>*</span> }</label
+          >
+          @switch (field.kind) { @case ('checkbox') {
+          <input
+            type="checkbox"
+            class="resource-check"
+            [id]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+          />
+          } @case ('textarea') {
+          <textarea
+            class="resource-control"
+            rows="3"
+            [id]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+            [required]="field.required ?? false"
+            [maxlength]="field.maxLength ?? null"
+            [attr.dir]="field.ltr ? 'ltr' : null"
+          ></textarea>
+          } @case ('select') {
+          <select
+            class="resource-control"
+            [id]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            (ngModelChange)="field.key === 'provincePublicId' && loadCities(true)"
+            [disabled]="disabled(field)"
+            [required]="field.required ?? false"
+          >
+            <option [ngValue]="null">
+              {{ field.lookup === 'cities' && citiesLoading() ? 'در حال بارگذاری…' : 'انتخاب کنید'
+              }}
+            </option>
+            @for (option of choices(field); track option.value) {
+            <option [ngValue]="option.value" [disabled]="option.disabled ?? false">
+              {{ option.label }}
+            </option>
+            }
+          </select>
+          } @case ('multiple') {
+          <p-multiselect
+            [inputId]="'editor-' + field.key"
+            [name]="field.key"
+            [options]="choices(field)"
+            optionLabel="label"
+            optionValue="value"
+            optionDisabled="disabled"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+            [selectionLimit]="limit(field)"
+            appendTo="body"
+            [filter]="true"
+            filterPlaceHolder="جست‌وجو در گزینه‌ها"
+            [showToggleAll]="false"
+            display="chip"
+            placeholder="انتخاب گزینه‌ها"
+          />
+          } @case ('number') {
+          <input
+            class="resource-control"
+            type="number"
+            [id]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+            [required]="field.required ?? false"
+            [min]="field.min ?? null"
+            [max]="maximum(field) ?? null"
+            [step]="field.step ?? '1'"
+            dir="ltr"
+          />
+          } @default {
+          <input
+            class="resource-control"
+            [type]="field.kind ?? 'text'"
+            [id]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+            [required]="field.required ?? false"
+            [attr.step]="field.kind === 'datetime-local' || field.kind === 'time' ? 1 : null"
+            [maxlength]="field.maxLength ?? null"
+            [attr.dir]="field.ltr ? 'ltr' : null"
+          />
+          } } @if (hint(field); as message) { <small class="muted">{{ message }}</small> } @if
+          (editor.controls[field.key]?.touched && editor.controls[field.key]?.invalid) {
+          <small class="field-error"
+            >{{ editor.controls[field.key]?.getError('server') || 'مقدار این فیلد را بررسی کنید.'
+            }}</small
+          >
+          }
+        </div>
+        }
+      </div>
+    </section>
+    } @if (!readOnly) {
+    <app-form-actions
+      [busy]="saving()"
+      [disabled]="!!lookupError() || citiesLoading()"
+      (cancelled)="close()"
+    />
+    } @else {
+    <div class="dialog-actions">
+      <p-button type="button" label="بستن" [outlined]="true" (onClick)="close()" />
+    </div>
+    }
+  </form>
+  }
+</app-base-modal>
+
+<app-base-modal
+  [visible]="deleteTarget !== null"
+  (visibleChange)="!$event && (deleteTarget = null)"
+  title="تأیید حذف"
+  [busy]="operating()"
+  size="small"
+>
+  @if (deleteTarget; as target) { @if (deleteError()) {
+  <p class="alert error" role="alert">{{ deleteError() }}</p>
+  }
+  <p>«{{ deleteName(target) }}» حذف شود؟</p>
+  <form (ngSubmit)="remove()">
+    <app-form-actions
+      submitLabel="حذف"
+      [danger]="true"
+      [busy]="operating()"
+      (cancelled)="deleteTarget = null"
+    />
+  </form>
+  }
+</app-base-modal>

@@ -1,0 +1,78 @@
+<header class="topbar">
+  <div class="topbar-start">
+    <p-button
+      icon="pi pi-bars"
+      [text]="true"
+      severity="secondary"
+      styleClass="menu-toggle"
+      [ariaLabel]="menuOpened() ? 'بستن منو' : 'بازکردن منو'"
+      [attr.aria-expanded]="menuOpened()"
+      (onClick)="menu.emit()"
+    />
+    <span class="topbar-label">پنل مدیریت شرکت</span>
+  </div>
+  <div class="topbar-tools">
+    <p-button
+      icon="pi pi-bell"
+      [text]="true"
+      severity="secondary"
+      ariaLabel="اعلان‌ها"
+      [attr.aria-expanded]="notificationsOpened()"
+      aria-haspopup="dialog"
+      (onClick)="notificationsOpened.set(true)"
+    />
+    <span class="topbar-divider" aria-hidden="true"></span>
+    <button
+      type="button"
+      class="account-menu-trigger"
+      aria-label="منوی حساب کاربری"
+      aria-haspopup="menu"
+      aria-controls="account-popup"
+      [attr.aria-expanded]="accountMenuOpened()"
+      [disabled]="actions.busy()"
+      (click)="accountMenu.toggle($event)"
+    >
+      <span class="avatar" aria-hidden="true"
+        >{{ auth.session.user()?.userName?.slice(0, 1)?.toUpperCase() }}</span
+      >
+      <span class="account-menu-identity"
+        ><strong dir="auto">{{ auth.session.user()?.userName }}</strong
+        ><small>حساب کاربری شرکت</small></span
+      >
+      <i
+        class="pi pi-chevron-down"
+        [class.is-expanded]="accountMenuOpened()"
+        aria-hidden="true"
+      ></i>
+    </button>
+    <p-menu
+      #accountMenu
+      id="account-popup"
+      [model]="accountItems()"
+      [popup]="true"
+      appendTo="body"
+      styleClass="account-popup"
+      ariaLabel="حساب کاربری"
+      (onShow)="accountMenuOpened.set(true)"
+      (onHide)="accountMenuOpened.set(false)"
+    />
+  </div>
+</header>
+@if (actions.error()) {
+<div class="alert error" role="alert">{{ actions.error() }}</div>
+}
+<p-drawer
+  position="left"
+  header="اعلان‌ها"
+  [visible]="notificationsOpened()"
+  (visibleChange)="notificationsOpened.set($event)"
+  [blockScroll]="true"
+  ariaCloseLabel="بستن اعلان‌ها"
+  styleClass="notifications-drawer"
+>
+  <div class="notification-empty">
+    <span><i class="pi pi-bell" aria-hidden="true"></i></span>
+    <h2>اعلان‌های سامانه</h2>
+    <p>اعلان‌های جدید سامانه در این بخش نمایش داده می‌شوند.</p>
+  </div>
+</p-drawer>

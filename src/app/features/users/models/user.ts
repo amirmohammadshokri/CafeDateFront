@@ -5,6 +5,7 @@ export interface UserViewModel {
   email: string | null;
   isActive: boolean;
   roles: string[];
+  roleDisplayNames: string[];
   version: string;
 }
 export interface SaveUser {

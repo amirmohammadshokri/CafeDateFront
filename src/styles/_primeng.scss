@@ -2,20 +2,21 @@
   font-family: inherit;
 }
 .p-button {
-  font-weight: 600;
+  min-height: 44px;
+  font-weight: 500;
   border-radius: 10px;
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
 }
 .p-inputtext {
   width: 100%;
-  border-radius: 9px;
-  font-size: 0.86rem;
-  min-height: 43px;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  min-height: 46px;
 }
 .p-multiselect {
   width: 100%;
-  min-height: 43px;
-  border-radius: 9px;
+  min-height: 46px;
+  border-radius: 10px;
 }
 .p-multiselect-label {
   white-space: normal;
@@ -31,20 +32,20 @@
   font-size: 1.1rem;
 }
 .p-datatable-thead > tr > th {
-  background: #f8faf7;
-  color: #78877e;
+  background: var(--surface-muted);
+  color: var(--muted);
   font-weight: 500;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   padding: 16px 22px;
   white-space: nowrap;
 }
 .p-datatable-tbody > tr > td {
-  border-color: #edf0ea;
+  border-color: var(--border);
   padding: 19px 22px;
-  font-size: 0.84rem;
+  font-size: 0.9375rem;
 }
 .p-datatable-tbody > tr:hover {
-  background: #fbfcfa;
+  background: var(--surface-hover);
 }
 .p-paginator {
   background: transparent;
@@ -61,7 +62,7 @@
   height: 34px;
 }
 .p-tag {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 .login-submit {
@@ -72,4 +73,135 @@
 }
 .p-dialog-content {
   overflow-y: auto;
+}
+
+.p-inputtext::placeholder {
+  opacity: 1;
+}
+.p-inputtext:enabled:hover,
+.p-multiselect:not(.p-disabled):hover {
+  border-color: var(--accent-border);
+}
+.p-inputtext:enabled:focus,
+.p-multiselect.p-focus {
+  border-color: var(--accent);
+}
+.p-datatable-tbody > tr > td {
+  color: var(--ink);
+}
+.p-dialog,
+.p-drawer,
+.p-multiselect-overlay {
+  color: var(--ink);
+  background: var(--surface);
+}
+.p-drawer-mask {
+  background: #271f1466;
+}
+::selection {
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+}
+
+.p-inputtext:-webkit-autofill,
+.p-inputtext:-webkit-autofill:hover,
+.p-inputtext:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+}
+
+.p-inputtext,
+.p-multiselect,
+.p-select,
+.p-textarea {
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 10px;
+  font-size: 0.9375rem;
+}
+.p-inputtext.ng-invalid.ng-touched,
+.p-multiselect.ng-invalid.ng-touched {
+  border-color: var(--danger);
+}
+.p-inputtext:disabled,
+.p-multiselect.p-disabled {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+.p-button-outlined:not(.p-button-danger) {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.p-button-outlined:not(.p-button-danger):not(:disabled):hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.p-button-text:not(.p-button-danger) {
+  color: var(--accent);
+}
+.p-button-text:not(.p-button-danger):not(:disabled):hover {
+  background: var(--accent-soft);
+}
+.app-modal .p-dialog-header {
+  cursor: move;
+  user-select: none;
+  padding: 22px 24px;
+  margin-bottom: 0;
+  background: var(--surface-muted);
+}
+.app-modal .p-dialog-title {
+  color: var(--accent-dark);
+  font-size: 17px;
+  font-weight: 700;
+}
+.app-modal .p-dialog-content {
+  padding: 24px;
+}
+.app-modal .p-dialog-header-actions {
+  cursor: default;
+}
+.app-modal .p-dialog-content > form {
+  margin: 0;
+}
+.password-form {
+  margin-inline: auto;
+}
+@media (max-width: 500px) {
+  .app-modal .p-dialog-header,
+  .app-modal .p-dialog-content {
+    padding: 18px;
+  }
+}
+
+.p-tag {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 10px;
+  line-height: 1.5;
+}
+.p-tag-success {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: var(--success-border);
+}
+.p-tag-secondary {
+  background: var(--status-neutral-soft);
+  color: var(--status-neutral);
+  border-color: var(--border);
+}
+.p-tag-warn {
+  background: var(--status-warning-soft);
+  color: var(--status-warning);
+  border-color: var(--status-warning-border);
+}
+.p-tag-info {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-color: var(--accent-border);
+}
+.p-tag-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
 }

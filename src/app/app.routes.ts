@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard } from './core/guards/auth.guard';
+import { adminResourceRoutes } from './features/administration/admin-navigation';
 export const routes: Routes = [
   {
     path: 'login',
@@ -10,6 +11,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
+      ...adminResourceRoutes,
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
@@ -26,6 +28,15 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permission: 'Roles.Read' },
         loadChildren: () => import('./features/roles/roles.routes').then((m) => m.routes),
+      },
+      {
+        path: 'account/password',
+        redirectTo: 'account',
+        pathMatch: 'full',
+      },
+      {
+        path: 'account',
+        loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
       },
       {
         path: 'forbidden',

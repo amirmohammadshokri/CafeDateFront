@@ -4,7 +4,7 @@
     <h1>نقش‌ها و دسترسی‌ها</h1>
     <p>مسئولیت‌ها و سطح دسترسی اعضای شرکت را مشخص کنید.</p>
   </div>
-  @if(session.has('Roles.Write')) {<p-button
+  @if(session.has('Roles.Create')) {<p-button
     label="نقش جدید"
     icon="pi pi-plus"
     (onClick)="open(null)"
@@ -52,8 +52,9 @@
     dataKey="publicId"
     ><ng-template #header
       ><tr>
-        <th style="width: 220px">نام نقش</th>
-        <th>مجوزهای دسترسی</th>
+        <th>عنوان نقش</th>
+        <th>نام انگلیسی</th>
+
         <th style="width: 120px">عملیات</th>
       </tr></ng-template
     ><ng-template #body let-role
@@ -61,25 +62,18 @@
         <td>
           <div class="person-cell">
             <span class="table-avatar shield"><i class="pi pi-shield"></i></span
-            ><strong dir="ltr">{{role.name}}</strong>
+            ><strong>{{role.displayName}}</strong>
           </div>
         </td>
+        <td dir="ltr">{{role.name}}</td>
         <td>
-          <div class="role-chips">
-            @for(permission of role.permissions;track permission) {<span
-              class="role-chip permission-chip"
-              >{{permissionLabels[permission] || permission}}</span
-            >} @empty {<span class="muted">بدون مجوز مدیریتی</span>}
-          </div>
-        </td>
-        <td>
-          @if(session.has('Roles.Write')) {<p-button
+          @if(session.has('Roles.Update')) {<p-button
             icon="pi pi-pencil"
             [text]="true"
             severity="secondary"
             [ariaLabel]="'ویرایش نقش ' + role.name"
             (onClick)="open(role)"
-          /><p-button
+          />} @if(session.has('Roles.Delete')) {<p-button
             icon="pi pi-trash"
             [text]="true"
             severity="danger"
@@ -111,83 +105,100 @@
     />
   </div>
 </section>
-<p-dialog
+<app-base-modal
   [(visible)]="dialogVisible"
-  [header]="editing ? 'ویرایش نقش' : 'ایجاد نقش جدید'"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{width:'540px'}"
-  [breakpoints]="{'600px':'94vw'}"
-  [closable]="!saving()"
-  [closeOnEscape]="!saving()"
+  [title]="editing ? 'ویرایش نقش' : 'ایجاد نقش جدید'"
+  [busy]="saving()"
+  size="wide"
   ><form [formGroup]="form" (ngSubmit)="save()">
     @if(formError()) {
     <div class="alert error" role="alert">{{formError()}}</div>
     }
-    <div class="field">
-      <label for="role-name">نام نقش <span>*</span></label
-      ><input id="role-name" pInputText formControlName="name" dir="ltr" autocomplete="off" /><small
-        class="muted"
-        >نام انگلیسی، مانند SupportAgent</small
-      ><app-field-error [control]="form.controls.name" />
+    <div class="form-grid">
+      <div class="field">
+        <label for="role-display-name">عنوان نمایشی نقش <span>*</span></label>
+        <input
+          id="role-display-name"
+          pInputText
+          formControlName="displayName"
+          maxlength="100"
+          placeholder="مانند کارشناس پشتیبانی"
+        />
+        <app-field-error [control]="form.controls.displayName" />
+      </div>
+      <div class="field">
+        <label for="role-name">نام انگلیسی <span>*</span></label
+        ><input
+          id="role-name"
+          pInputText
+          formControlName="name"
+          dir="ltr"
+          autocomplete="off"
+        /><small class="muted">نام انگلیسی، مانند SupportAgent</small
+        ><app-field-error [control]="form.controls.name" />
+      </div>
     </div>
-    <div class="field">
-      <label for="role-permissions">مجوزهای دسترسی</label
-      ><p-multiselect
-        inputId="role-permissions"
-        formControlName="permissions"
-        [options]="permissionOptions()"
-        optionLabel="label"
-        optionValue="value"
-        [filter]="true"
-        [showToggleAll]="false"
-        display="chip"
-        placeholder="انتخاب مجوزها"
-        appendTo="body"
-      /><app-field-error [control]="form.controls.permissions" />
-    </div>
-    <div class="dialog-actions">
-      <p-button
-        type="submit"
-        label="ذخیره نقش"
-        icon="pi pi-check"
-        [loading]="saving()"
-        ariaLabel="ذخیره نقش"
-      /><p-button
-        label="انصراف"
-        [text]="true"
-        severity="secondary"
-        [disabled]="saving()"
-        (onClick)="dialogVisible=false"
-        ariaLabel="انصراف"
-      />
-    </div></form
-></p-dialog>
-<p-dialog
-  [(visible)]="deleteVisible"
-  header="حذف نقش"
-  [modal]="true"
-  [style]="{width:'440px'}"
-  [breakpoints]="{'500px':'94vw'}"
-  [closable]="!saving()"
-  ><p>از حذف نقش <strong dir="ltr">{{deleting?.name}}</strong> مطمئن هستید؟</p>
-  <p class="muted">نقش‌های سیستمی یا دارای کاربر قابل حذف نیستند.</p>
-  @if(formError()) {
-  <div class="alert error" role="alert">{{formError()}}</div>
-  }
-  <div class="dialog-actions">
-    <p-button
-      label="حذف نقش"
-      severity="danger"
-      [loading]="saving()"
-      (onClick)="remove()"
-      ariaLabel="حذف نقش"
-    /><p-button
-      label="انصراف"
-      [text]="true"
-      severity="secondary"
-      [disabled]="saving()"
-      (onClick)="deleteVisible=false"
-      ariaLabel="انصراف"
-    /></div
-></p-dialog>
+    <fieldset
+      class="permission-fieldset"
+      [disabled]="saving() || permissionsLoading() || !!permissionsError()"
+      [attr.aria-busy]="permissionsLoading()"
+    >
+      <legend>مجوزهای دسترسی</legend>
+      <p class="permission-hint">مجوزهای موردنیاز این نقش را انتخاب کنید.</p>
+      @if (permissionsLoading()) {
+      <p class="permission-message" role="status">در حال دریافت مجوزها…</p>
+      } @else if (permissionsError()) {
+      <p class="alert error" role="alert">{{ permissionsError() }}</p>
+      } @else {
+      <div class="permission-list">
+        @for (group of permissionGroups(); track group.key) {
+        <section class="permission-group" [attr.aria-labelledby]="'permission-group-' + group.key">
+          <h3 [id]="'permission-group-' + group.key">{{ group.label }}</h3>
+          @for (permission of group.permissions; track permission.value) {
+          <div
+            class="permission-option"
+            [class.is-selected]="form.controls.permissions.value.includes(permission.value)"
+          >
+            <p-checkbox
+              [inputId]="'role-permission-' + permission.value"
+              [value]="permission.value"
+              formControlName="permissions"
+            />
+            <label [for]="'role-permission-' + permission.value">{{ permission.label }}</label>
+          </div>
+          }
+        </section>
+        } @empty {
+        <p class="permission-message">مجوزی برای انتخاب وجود ندارد.</p>
+        }
+      </div>
+      }
+      <app-field-error [control]="form.controls.permissions" />
+    </fieldset>
+    @if (permissionsError()) {
+    <button type="button" class="inline-button permission-retry" (click)="loadPermissions()">
+      دریافت دوبارهٔ مجوزها
+    </button>
+    }
+    <app-form-actions
+      submitLabel="ذخیره نقش"
+      [busy]="saving()"
+      [disabled]="permissionsLoading() || !!permissionsError()"
+      (cancelled)="dialogVisible=false"
+    /></form
+></app-base-modal>
+<app-base-modal [(visible)]="deleteVisible" title="حذف نقش" [busy]="saving()" size="small"
+  ><form (ngSubmit)="remove()">
+    <p>از حذف نقش <strong>{{deleting?.displayName}}</strong> مطمئن هستید؟</p>
+    <p class="muted">نقش‌های سیستمی یا دارای کاربر قابل حذف نیستند.</p>
+    @if(formError()) {
+    <div class="alert error" role="alert">{{formError()}}</div>
+    }
+    <app-form-actions
+      submitLabel="حذف نقش"
+      [danger]="true"
+      [busy]="saving()"
+      (cancelled)="deleteVisible=false"
+    />
+  </form>
+</app-base-modal>

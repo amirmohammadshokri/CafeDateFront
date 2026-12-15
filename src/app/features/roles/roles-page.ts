@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,12 +15,13 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { DialogModule } from 'primeng/dialog';
-import { MultiSelectModule } from 'primeng/multiselect';
+import { BaseModal } from '../../shared/components/base-modal';
+import { FormActions } from '../../shared/components/form-actions';
+import { CheckboxModule } from 'primeng/checkbox';
 import { SessionStore } from '../../core/auth/session.store';
 import { FieldError } from '../../shared/components/field-error';
 import { applyApiError } from '../../shared/models/api-error';
-import { RoleViewModel, permissionLabels } from './models/role';
+import { RoleViewModel, permissionLabels, permissionGroupLabels } from './models/role';
 import { RolesApi } from './services/roles-api';
 @Component({
   selector: 'app-roles-page',
@@ -31,11 +32,13 @@ import { RolesApi } from './services/roles-api';
     InputTextModule,
     TableModule,
     PaginatorModule,
-    DialogModule,
-    MultiSelectModule,
+    BaseModal,
+    FormActions,
+    CheckboxModule,
     FieldError,
   ],
   templateUrl: './roles-page.html',
+  styleUrl: './roles-page.scss',
 })
 export class RolesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -50,7 +53,23 @@ export class RolesPage implements OnInit {
   readonly error = signal('');
   readonly formError = signal('');
   readonly success = signal('');
+  readonly permissionsLoading = signal(true);
+  readonly permissionsError = signal('');
   readonly permissionOptions = signal<{ label: string; value: string }[]>([]);
+  readonly permissionGroups = computed(() => {
+    const groups = new Map<string, { label: string; value: string }[]>();
+    for (const permission of this.permissionOptions()) {
+      const key = permission.value.split('.')[0];
+      const items = groups.get(key) ?? [];
+      items.push(permission);
+      groups.set(key, items);
+    }
+    return Array.from(groups, ([key, permissions]) => ({
+      key,
+      label: permissionGroupLabels[key] || key,
+      permissions,
+    }));
+  });
   readonly searches = new Subject<string>();
   private readonly requests = new Subject<void>();
   skip = 0;
@@ -61,6 +80,7 @@ export class RolesPage implements OnInit {
   editing: RoleViewModel | null = null;
   deleting: RoleViewModel | null = null;
   readonly form = this.fb.nonNullable.group({
+    displayName: ['', [Validators.required, Validators.maxLength(100)]],
     name: [
       '',
       [
@@ -101,17 +121,29 @@ export class RolesPage implements OnInit {
   }
   ngOnInit(): void {
     this.load();
+    this.loadPermissions();
+  }
+  loadPermissions(): void {
+    this.permissionsLoading.set(true);
+    this.permissionsError.set('');
     this.api
       .permissions()
-      .pipe(takeUntilDestroyed(this.destroy))
+      .pipe(
+        finalize(() => this.permissionsLoading.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
       .subscribe({
-        next: (permissions) =>
+        next: (permissions) => {
           this.permissionOptions.set(
             permissions.map((value) => ({ label: permissionLabels[value] || value, value })),
-          ),
-        error: (error) => this.error.set(applyApiError(error)),
+          );
+        },
+        error: (error) => {
+          this.permissionsError.set(applyApiError(error));
+        },
       });
   }
+
   load(): void {
     this.requests.next();
   }
@@ -124,12 +156,21 @@ export class RolesPage implements OnInit {
     this.editing = role;
     this.formError.set('');
     this.success.set('');
-    this.form.reset({ name: role?.name ?? '', permissions: role?.permissions ?? [] });
+    this.form.reset({
+      name: role?.name ?? '',
+      displayName: role?.displayName ?? '',
+      permissions: role?.permissions ?? [],
+    });
     this.dialogVisible = true;
   }
   save(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving()) {
+    if (
+      this.form.invalid ||
+      this.saving() ||
+      this.permissionsLoading() ||
+      this.permissionsError()
+    ) {
       return;
     }
     this.saving.set(true);

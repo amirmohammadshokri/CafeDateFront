@@ -1,0 +1,90 @@
+.permission-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 22px 0 0;
+  min-width: 0;
+}
+.permission-fieldset legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.permission-hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 14px;
+}
+.permission-list {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 3px;
+}
+.permission-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+}
+.permission-option:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+.permission-option.is-selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.permission-option label {
+  flex: 1;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.permission-option:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.permission-fieldset:disabled .permission-option {
+  opacity: 0.65;
+}
+.permission-fieldset:disabled label {
+  cursor: default;
+}
+.permission-message {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 12px 0;
+}
+.permission-retry {
+  color: var(--accent);
+  margin-top: 10px;
+}
+
+.permission-group h3 {
+  font-size: 14px;
+  color: var(--accent-dark);
+  margin: 10px 0;
+}
+.permission-group .permission-option + .permission-option {
+  margin-top: 8px;
+}
+
+.permission-group {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+@media (max-width: 640px) {
+  .permission-list {
+    grid-template-columns: 1fr;
+  }
+}

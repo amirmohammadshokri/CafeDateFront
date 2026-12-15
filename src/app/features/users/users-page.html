@@ -4,7 +4,7 @@
     <h1>کاربران</h1>
     <p>اطلاعات، وضعیت فعالیت و نقش‌های کاربران را مدیریت کنید.</p>
   </div>
-  @if(session.has('Users.Write')) {<p-button
+  @if(session.has('Users.Create')) {<p-button
     label="کاربر جدید"
     icon="pi pi-plus"
     (onClick)="open(null)"
@@ -56,7 +56,7 @@
         <th>شماره موبایل</th>
         <th>نقش‌ها</th>
         <th>وضعیت</th>
-        <th style="width: 90px">عملیات</th>
+        <th style="width: 140px">عملیات</th>
       </tr></ng-template
     ><ng-template #body let-user
       ><tr>
@@ -66,31 +66,46 @@
             <div>
               <strong dir="ltr">{{user.userName}}</strong
               ><small dir="ltr">{{user.email || '—'}}</small>
+              <small dir="ltr" title="شناسه عمومی حساب">{{user.publicId}}</small>
             </div>
           </div>
         </td>
         <td><span dir="ltr" class="numeric">{{user.phoneNumber || '—'}}</span></td>
         <td>
           <div class="role-chips">
-            @for(role of user.roles;track role) {<span class="role-chip">{{role}}</span>} @empty
-            {<span class="muted">بدون نقش</span>}
+            @for(role of (user.roleDisplayNames.length ? user.roleDisplayNames : user.roles);track
+            $index) {<span class="role-chip">{{role}}</span>} @empty {<span class="muted"
+              >بدون نقش</span
+            >}
           </div>
         </td>
         <td>
-          <p-tag
-            [value]="user.isActive ? 'فعال' : 'غیرفعال'"
-            [severity]="user.isActive ? 'success' : 'secondary'"
-            [rounded]="true"
-          />
+          <app-account-status-badge [active]="user.isActive" />
         </td>
         <td>
-          @if(session.has('Users.Write')) {<p-button
+          @if(session.has('Users.Update')) {<p-button
             icon="pi pi-pencil"
             [text]="true"
             severity="secondary"
             [ariaLabel]="'ویرایش ' + user.userName"
             (onClick)="open(user)"
-          />}
+          />} @if (canResetPassword(user)) {
+          <p-button
+            icon="pi pi-key"
+            [text]="true"
+            severity="secondary"
+            [ariaLabel]="'تغییر رمز ' + user.userName"
+            (onClick)="passwordTarget=user"
+          />
+          } @if (canDelete(user)) {
+          <p-button
+            icon="pi pi-trash"
+            [text]="true"
+            severity="danger"
+            [ariaLabel]="'حذف ' + user.userName"
+            (onClick)="confirmDelete(user)"
+          />
+          }
         </td>
       </tr></ng-template
     ><ng-template #emptymessage
@@ -116,15 +131,11 @@
     />
   </div>
 </section>
-<p-dialog
+<app-base-modal
   [(visible)]="dialogVisible"
-  [header]="editing ? 'ویرایش کاربر' : 'ایجاد کاربر جدید'"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{width:'620px'}"
-  [breakpoints]="{'700px':'94vw'}"
-  [closable]="!saving()"
-  [closeOnEscape]="!saving()"
+  [title]="editing ? 'ویرایش کاربر' : 'ایجاد کاربر جدید'"
+  [busy]="saving()"
+  size="large"
   ><form [formGroup]="form" (ngSubmit)="save()">
     @if(formError()) {
     <div class="alert error" role="alert">{{formError()}}</div>
@@ -199,20 +210,40 @@
         <p-toggleswitch inputId="user-active" formControlName="isActive" />
       </div>
     </div>
-    <div class="dialog-actions">
-      <p-button
-        type="submit"
-        label="ذخیره کاربر"
-        icon="pi pi-check"
-        [loading]="saving()"
-        ariaLabel="ذخیره کاربر"
-      /><p-button
-        label="انصراف"
-        [text]="true"
-        severity="secondary"
-        [disabled]="saving()"
-        (onClick)="dialogVisible=false"
-        ariaLabel="انصراف"
-      />
-    </div></form
-></p-dialog>
+    <app-form-actions
+      submitLabel="ذخیره کاربر"
+      [busy]="saving()"
+      (cancelled)="dialogVisible=false"
+    /></form
+></app-base-modal>
+
+<app-base-modal
+  [visible]="passwordTarget !== null"
+  (visibleChange)="!$event && (passwordTarget=null)"
+  title="تغییر رمز کاربر"
+  [busy]="passwordBusy()"
+>
+  @if (passwordTarget; as target) {
+  <app-password-form
+    [targetUser]="target"
+    (busyChange)="passwordBusy.set($event)"
+    (completed)="passwordReset()"
+  />
+  }
+</app-base-modal>
+
+<app-base-modal [(visible)]="deleteVisible" title="حذف کاربر" [busy]="saving()" size="small">
+  <form (ngSubmit)="remove()">
+    <p>کاربر <strong dir="ltr">{{deleting?.userName}}</strong> حذف شود؟</p>
+    <p class="muted">این عملیات قابل بازگشت نیست و دسترسی نشست‌های کاربر قطع می‌شود.</p>
+    @if(formError()) {
+    <div class="alert error" role="alert">{{formError()}}</div>
+    }
+    <app-form-actions
+      submitLabel="حذف کاربر"
+      [danger]="true"
+      [busy]="saving()"
+      (cancelled)="deleteVisible=false"
+    />
+  </form>
+</app-base-modal>

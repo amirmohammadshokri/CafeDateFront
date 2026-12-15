@@ -19,6 +19,7 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   readonly busy = signal(false);
   readonly error = signal('');
+  readonly passwordChanged = this.route.snapshot.queryParamMap.get('passwordChanged') === 'true';
   readonly form = this.fb.nonNullable.group({
     userName: ['', [Validators.required, Validators.maxLength(256)]],
     password: ['', [Validators.required, Validators.maxLength(256)]],

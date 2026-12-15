@@ -2,17 +2,13 @@
   <section class="login-story">
     <a class="brand light" href="/"
       ><img src="icons/logo.svg" alt="" width="48" height="48" /><span
-        >کافه‌دیت<small>فضایی برای ارتباط‌های بهتر</small></span
+        >کافه‌دیت<small>پنل مدیریت سامانه</small></span
       ></a
     >
     <div class="story-copy">
-      <span class="eyebrow">مدیریت، با نگاهی روشن‌تر</span>
-      <h1>پشت هر ارتباط خوب،<br />یک تجربهٔ خوب است.</h1>
-      <p>از همین‌جا، کاربران و دسترسی‌های سامانه را<br />با دقت و آرامش مدیریت کنید.</p>
-      <div class="story-art" aria-hidden="true">
-        <div class="orbit"></div>
-        <span class="art-cup"><i class="pi pi-heart"></i></span><span class="art-spark">✦</span>
-      </div>
+      <span class="eyebrow">مدیریت سامانه کافه‌دیت</span>
+      <h1>پنل مدیریت شرکت</h1>
+      <p>مدیریت کاربران، نقش‌ها و دسترسی‌های سامانه</p>
     </div>
     <small class="story-footer">CAFE DATE · MANAGEMENT</small>
   </section>
@@ -21,6 +17,9 @@
       <span class="eyebrow">خوش آمدید</span>
       <h2>ورود به پنل مدیریت</h2>
       <p class="muted">اطلاعات حساب شرکت را وارد کنید.</p>
+      @if (passwordChanged) {
+      <div class="alert success" role="status">رمز عبور تغییر کرد. با رمز جدید وارد شوید.</div>
+      }
       <form [formGroup]="form" (ngSubmit)="submit()">
         @if (error()) {
         <div class="alert error" role="alert">{{error()}}</div>

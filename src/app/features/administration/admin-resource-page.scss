@@ -1,0 +1,121 @@
+.resource-table-scroll {
+  overflow-x: auto;
+}
+.resource-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.resource-table th,
+.resource-table td {
+  text-align: start;
+  padding: 12px 18px;
+  border-block-end: 1px solid var(--border);
+}
+.resource-table th {
+  background: var(--surface-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.resource-table td {
+  overflow-wrap: anywhere;
+}
+.resource-table td.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+.row-tools,
+.resource-search,
+.resource-tabs {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.resource-control {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.45rem 0.7rem;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  min-height: 40px;
+}
+.resource-control:focus-visible,
+.resource-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.resource-control:disabled {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+.field .resource-control,
+.field p-multiselect {
+  width: 100%;
+}
+.resource-check {
+  inline-size: 18px;
+  block-size: 18px;
+  accent-color: var(--accent);
+  margin-block: 7px;
+}
+.resource-badge {
+  border-radius: 999px;
+  padding: 2px 0.65rem;
+  white-space: nowrap;
+  color: var(--success);
+  background: var(--success-soft);
+}
+.resource-badge.inactive {
+  color: var(--muted);
+  background: var(--surface-muted);
+}
+.resource-tabs {
+  margin-block-end: 1rem;
+  flex-wrap: wrap;
+}
+.resource-tabs a {
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  background: var(--surface);
+}
+.resource-tabs a.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.resource-form-group + .resource-form-group {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 0.6rem;
+  padding-block-start: 1rem;
+}
+.resource-form-group h3 {
+  color: var(--ink);
+  font-size: 0.95rem;
+  margin-block-end: 0.75rem;
+}
+.resource-identifier {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  direction: rtl;
+}
+@media (max-width: 800px) {
+  .table-actions {
+    flex-wrap: wrap;
+  }
+  .resource-search {
+    flex: 1 1 10rem;
+  }
+  .resource-search input {
+    flex: 1;
+  }
+  .resource-table th,
+  .resource-table td {
+    padding-inline: 0.7rem;
+  }
+}

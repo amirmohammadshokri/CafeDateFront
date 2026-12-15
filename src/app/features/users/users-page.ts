@@ -15,14 +15,16 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { DialogModule } from 'primeng/dialog';
+import { BaseModal } from '../../shared/components/base-modal';
+import { FormActions } from '../../shared/components/form-actions';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SessionStore } from '../../core/auth/session.store';
 import { FieldError } from '../../shared/components/field-error';
 import { applyApiError } from '../../shared/models/api-error';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TagModule } from 'primeng/tag';
+import { AccountStatusBadge } from '../../shared/components/account-status-badge';
 import { UserViewModel } from './models/user';
+import { PasswordForm } from '../account/password-form';
 import { UsersApi } from './services/users-api';
 import { RolesApi } from '../roles/services/roles-api';
 @Component({
@@ -34,11 +36,13 @@ import { RolesApi } from '../roles/services/roles-api';
     InputTextModule,
     TableModule,
     PaginatorModule,
-    DialogModule,
+    BaseModal,
+    FormActions,
     MultiSelectModule,
     ToggleSwitchModule,
-    TagModule,
+    AccountStatusBadge,
     FieldError,
+    PasswordForm,
   ],
   templateUrl: './users-page.html',
 })
@@ -63,6 +67,63 @@ export class UsersPage implements OnInit {
   search = '';
   dialogVisible = false;
   editing: UserViewModel | null = null;
+  deleteVisible = false;
+  deleting: UserViewModel | null = null;
+  passwordTarget: UserViewModel | null = null;
+  readonly passwordBusy = signal(false);
+
+  canResetPassword(user: UserViewModel): boolean {
+    return (
+      this.session.has('Users.ResetPassword') &&
+      (this.session.user()?.roles.some((role) => role.toLowerCase() === 'admin') ?? false) &&
+      user.publicId !== this.session.user()?.publicId
+    );
+  }
+
+  canDelete(user: UserViewModel): boolean {
+    return (
+      this.session.has('Users.Delete') &&
+      user.publicId !== this.session.user()?.publicId &&
+      !user.roles.some((role) => role.toLowerCase() === 'admin')
+    );
+  }
+  confirmDelete(user: UserViewModel): void {
+    if (!this.canDelete(user)) {
+      return;
+    }
+    this.deleting = user;
+    this.formError.set('');
+    this.deleteVisible = true;
+  }
+  remove(): void {
+    if (!this.deleting || this.saving() || !this.canDelete(this.deleting)) {
+      return;
+    }
+    this.saving.set(true);
+    this.formError.set('');
+    this.api
+      .delete(this.deleting)
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe({
+        next: () => {
+          this.deleteVisible = false;
+          this.deleting = null;
+          this.success.set('کاربر با موفقیت حذف شد.');
+          if (this.items().length === 1 && this.skip > 0) {
+            this.skip = Math.max(0, this.skip - this.take);
+          }
+          this.load();
+        },
+        error: (error) => this.formError.set(applyApiError(error)),
+      });
+  }
+  passwordReset(): void {
+    this.passwordTarget = null;
+    this.success.set('رمز کاربر تغییر کرد و نشست‌های قبلی او نامعتبر شدند.');
+  }
   readonly form = this.fb.nonNullable.group({
     userName: [
       '',
@@ -135,7 +196,12 @@ export class UsersPage implements OnInit {
     if (this.session.has('Roles.Read')) {
       this.loadRoleOptions();
     } else {
-      this.roleOptions.set((user?.roles ?? []).map((name) => ({ label: name, value: name })));
+      this.roleOptions.set(
+        (user?.roles ?? []).map((name, index) => ({
+          label: user?.roleDisplayNames?.[index] || name,
+          value: name,
+        })),
+      );
     }
   }
   loadRoleOptions(search = ''): void {
@@ -150,7 +216,16 @@ export class UsersPage implements OnInit {
           const names = Array.from(
             new Set([...page.items.map((role) => role.name), ...this.form.controls.roles.value]),
           );
-          this.roleOptions.set(names.map((name) => ({ label: name, value: name })));
+          const labels = new Map(page.items.map((role) => [role.name, role.displayName]));
+          this.roleOptions.set(
+            names.map((name) => ({
+              label:
+                labels.get(name) ||
+                this.roleOptions().find((item) => item.value === name)?.label ||
+                name,
+              value: name,
+            })),
+          );
         },
         error: (error) => this.formError.set(applyApiError(error)),
       });

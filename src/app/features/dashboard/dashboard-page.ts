@@ -1,56 +1,85 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AccountStatusBadge } from '../../shared/components/account-status-badge';
+import { ButtonModule } from 'primeng/button';
 import { SessionStore } from '../../core/auth/session.store';
+import { UsersApi } from '../users/services/users-api';
+import { RolesApi } from '../roles/services/roles-api';
+import { UserViewModel } from '../users/models/user';
+import { RoleViewModel } from '../roles/models/role';
+import { applyApiError } from '../../shared/models/api-error';
+
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink],
-  template: `<div class="page-heading">
-      <div>
-        <div class="eyebrow">داشبورد مدیریت</div>
-        <h1>سلام، {{ session.user()?.userName }} <span class="hello-dot">✦</span></h1>
-        <p>به فضای مدیریت کافه‌دیت خوش آمدید.</p>
-      </div>
-      <span class="environment-badge"><span class="connection-dot"></span>نشست فعال</span>
-    </div>
-    <section class="welcome-card">
-      <div>
-        <span class="eyebrow">همه‌چیز از یک تجربهٔ خوب شروع می‌شود</span>
-        <h2>مدیریت ساده‌تر.<br />تمرکز روی آدم‌ها.</h2>
-        <p>کاربران، نقش‌ها و دسترسی‌های شرکت را<br />از یک فضای یکپارچه مدیریت کنید.</p>
-      </div>
-      <div class="welcome-illustration" aria-hidden="true">
-        <i class="pi pi-sparkles"></i
-        ><img src="icons/logo.svg" width="110" height="110" alt="" /><span
-          class="illustration-dot"
-        ></span>
-      </div>
-    </section>
-    <h2 class="section-title">دسترسی سریع</h2>
-    <div class="quick-grid">
-      @if (session.has('Users.Read')) {
-        <a class="quick-card" routerLink="/users"
-          ><span class="card-icon"><i class="pi pi-users"></i></span>
-          <h3>مدیریت کاربران</h3>
-          <p>حساب‌ها، وضعیت فعالیت و نقش‌های کاربران</p>
-          <span class="quick-link">مشاهده کاربران <i class="pi pi-arrow-left"></i></span
-        ></a>
-      }
-      @if (session.has('Roles.Read')) {
-        <a class="quick-card" routerLink="/roles"
-          ><span class="card-icon amber"><i class="pi pi-shield"></i></span>
-          <h3>نقش‌ها و دسترسی‌ها</h3>
-          <p>تعریف مسئولیت‌ها و سطح دسترسی اعضای شرکت</p>
-          <span class="quick-link">مدیریت نقش‌ها <i class="pi pi-arrow-left"></i></span
-        ></a>
-      }
-      <article class="quick-card account-summary">
-        <span class="card-icon neutral"><i class="pi pi-id-card"></i></span>
-        <h3>دسترسی حساب شما</h3>
-        <p>{{ session.user()?.roles?.join('، ') || 'نقشی اختصاص داده نشده است.' }}</p>
-        <span class="summary-note">{{ session.user()?.permissions?.length }} مجوز فعال</span>
-      </article>
-    </div>`,
+  imports: [RouterLink, DatePipe, DecimalPipe, ButtonModule, AccountStatusBadge],
+  templateUrl: './dashboard-page.html',
+  styleUrl: './dashboard-page.scss',
 })
-export class DashboardPage {
+export class DashboardPage implements OnInit {
   readonly session = inject(SessionStore);
+  private readonly usersApi = inject(UsersApi);
+  private readonly rolesApi = inject(RolesApi);
+  private readonly destroy = inject(DestroyRef);
+  readonly users = signal<UserViewModel[]>([]);
+  readonly roles = signal<RoleViewModel[]>([]);
+  readonly totalUsers = signal<number | null>(null);
+  readonly totalRoles = signal<number | null>(null);
+  readonly usersLoading = signal(false);
+  readonly rolesLoading = signal(false);
+  readonly usersError = signal('');
+  readonly rolesError = signal('');
+  readonly updatedAt = signal<Date | null>(null);
+
+  ngOnInit(): void {
+    this.refresh();
+  }
+
+  refresh(): void {
+    if (this.usersLoading() || this.rolesLoading()) {
+      return;
+    }
+    if (this.session.has('Users.Read')) {
+      this.usersLoading.set(true);
+      this.usersError.set('');
+      this.usersApi
+        .list('', 0, 5)
+        .pipe(
+          finalize(() => this.usersLoading.set(false)),
+          takeUntilDestroyed(this.destroy),
+        )
+        .subscribe({
+          next: (page) => {
+            this.users.set(page.items);
+            this.totalUsers.set(page.totalCount);
+            this.updatedAt.set(new Date());
+          },
+          error: (error) => {
+            this.usersError.set(applyApiError(error));
+          },
+        });
+    }
+    if (this.session.has('Roles.Read')) {
+      this.rolesLoading.set(true);
+      this.rolesError.set('');
+      this.rolesApi
+        .list('', 0, 5)
+        .pipe(
+          finalize(() => this.rolesLoading.set(false)),
+          takeUntilDestroyed(this.destroy),
+        )
+        .subscribe({
+          next: (page) => {
+            this.roles.set(page.items);
+            this.totalRoles.set(page.totalCount);
+            this.updatedAt.set(new Date());
+          },
+          error: (error) => {
+            this.rolesError.set(applyApiError(error));
+          },
+        });
+    }
+  }
 }

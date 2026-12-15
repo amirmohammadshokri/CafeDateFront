@@ -11,6 +11,11 @@ export class UsersApi {
       params: { search, skip, take },
     });
   }
+  delete(user: UserViewModel) {
+    return this.http.delete<void>(`${API}/admin/users/${encodeURIComponent(user.publicId)}`, {
+      params: { version: user.version },
+    });
+  }
   save(id: string | null, input: SaveUser) {
     if (id) {
       return this.http.put<UserViewModel>(`${API}/admin/users/${encodeURIComponent(id)}`, input);
