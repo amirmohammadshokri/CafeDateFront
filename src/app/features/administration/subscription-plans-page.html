@@ -1,0 +1,226 @@
+<header class="page-heading">
+  <h1>پلن‌های اشتراک</h1>
+  <p-button
+    label="تازه‌سازی"
+    icon="pi pi-refresh"
+    [outlined]="true"
+    [disabled]="loading() || busy()"
+    (onClick)="load()"
+  />
+</header>
+@if (error()) {
+<p class="alert error" role="alert">{{ error() }}</p>
+} @if (success()) {
+<p class="alert success" role="status">{{ success() }}</p>
+} @if (loading()) {
+<p class="empty-state" role="status">در حال بارگذاری پلن‌ها…</p>
+} @else {
+<div class="subscription-plans">
+  @for (plan of plans(); track plan.publicId) {
+  <section class="data-panel plan-card" [attr.aria-label]="planTitle(plan)">
+    <header class="plan-heading">
+      <h2>{{ planTitle(plan) }}</h2>
+      <span class="resource-badge" [class.inactive]="!plan.isActive">
+        {{ plan.isActive ? (plan.code === 1 ? 'فعال' : 'در حال فروش') : 'غیرفعال' }}
+      </span>
+    </header>
+    <dl class="plan-versions">
+      <div>
+        <dt>نسخهٔ منتشرشده</dt>
+        <dd>{{ (plan.published?.versionNumber | number) ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>پیش‌نویس</dt>
+        <dd>{{ (plan.draft?.versionNumber | number) ?? '—' }}</dd>
+      </div>
+    </dl>
+    <div class="plan-actions">
+      @if (plan.draft) {
+      <p-button
+        label="ویرایش پیش‌نویس"
+        icon="pi pi-pencil"
+        [disabled]="busy() || featuresLoading()"
+        (onClick)="editDraft(plan)"
+      />
+      <p-button
+        label="انتشار"
+        icon="pi pi-upload"
+        [outlined]="true"
+        [disabled]="busy() || !canPublish(plan)"
+        (onClick)="confirmation = {plan, action: 'publish'}"
+      />
+      <p-button
+        label="حذف پیش‌نویس"
+        icon="pi pi-trash"
+        severity="danger"
+        [text]="true"
+        [disabled]="busy()"
+        (onClick)="confirmation = {plan, action: 'delete'}"
+      />
+      } @else {
+      <p-button
+        label="ایجاد پیش‌نویس"
+        icon="pi pi-plus"
+        [disabled]="busy()"
+        (onClick)="change(plan, 'create')"
+      />
+      } @if (plan.code !== 1 && plan.published) {
+      <p-button
+        [label]="plan.isActive ? 'توقف فروش' : 'فعال‌کردن فروش'"
+        icon="pi pi-power-off"
+        [outlined]="true"
+        [disabled]="busy()"
+        (onClick)="change(plan, plan.isActive ? 'deactivate' : 'activate')"
+      />
+      }
+    </div>
+    @if (plan.draft && !canPublish(plan)) {
+    <small class="muted">برای انتشار، قیمت هر سه دوره را در پیش‌نویس ذخیره کنید.</small> }
+  </section>
+  } @empty { @if (!error()) {
+  <p class="empty-state">پلنی برای مدیریت پیدا نشد.</p>
+  } }
+</div>
+}
+
+<app-base-modal
+  [visible]="editing !== null"
+  (visibleChange)="!$event && (editing = null)"
+  [title]="'ویرایش پیش‌نویس' + (editing ? ' ' + planTitle(editing) : '')"
+  [busy]="busy()"
+  size="wide"
+>
+  @if (editing) { @if (editorError()) {
+  <p class="alert error" role="alert">{{ editorError() }}</p>
+  }
+  <form #draftForm="ngForm" (ngSubmit)="saveDraft(draftForm)">
+    @if (prices.length) {
+    <section class="resource-form-group">
+      <h3>قیمت و بوست هدیه</h3>
+      @for (item of prices; track item.period) {
+      <fieldset class="plan-fields" [disabled]="busy()">
+        <legend>{{ item.label }}</legend>
+        <div class="form-grid">
+          <div class="field">
+            <label [for]="'plan-price-' + item.period">قیمت {{ item.label }}</label>
+            <input
+              class="resource-control"
+              [id]="'plan-price-' + item.period"
+              [name]="'price-' + item.period"
+              type="number"
+              min="0.01"
+              step="0.01"
+              dir="ltr"
+              [required]="item.previousPrice"
+              [(ngModel)]="item.price"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'plan-gift-' + item.period">بوست هدیهٔ {{ item.label }}</label>
+            <input
+              class="resource-control"
+              [id]="'plan-gift-' + item.period"
+              [name]="'gift-' + item.period"
+              type="number"
+              min="0"
+              max="2147483647"
+              step="1"
+              dir="ltr"
+              [(ngModel)]="item.giftBoostCount"
+            />
+          </div>
+        </div>
+      </fieldset>
+      }
+    </section>
+    }
+    <section class="resource-form-group">
+      <h3>قابلیت‌ها و سهمیه</h3>
+      @if (featureError()) {
+      <p class="alert error" role="alert">{{ featureError() }}</p>
+      } @for (feature of draftFeatures; track feature.featurePublicId) {
+      <fieldset class="plan-fields" [disabled]="busy()">
+        <legend>{{ feature.label }}</legend>
+        <label class="plan-checkbox">
+          <input
+            class="resource-check"
+            type="checkbox"
+            [name]="'enabled-' + feature.featurePublicId"
+            [(ngModel)]="feature.enabled"
+          />
+          افزودن به پلن
+        </label>
+        @if (feature.enabled) {
+        <label class="plan-checkbox">
+          <input
+            class="resource-check"
+            type="checkbox"
+            [name]="'unlimited-' + feature.featurePublicId"
+            [(ngModel)]="feature.isUnlimited"
+          />
+          بدون محدودیت
+        </label>
+        @if (!feature.isUnlimited) {
+        <div class="form-grid">
+          <div class="field">
+            <label [for]="'hourly-' + feature.featurePublicId">سقف ساعتی</label>
+            <input
+              class="resource-control"
+              [id]="'hourly-' + feature.featurePublicId"
+              [name]="'hourly-' + feature.featurePublicId"
+              type="number"
+              min="1"
+              max="2147483647"
+              step="1"
+              dir="ltr"
+              [(ngModel)]="feature.hourlyLimit"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'daily-' + feature.featurePublicId">سقف روزانه</label>
+            <input
+              class="resource-control"
+              [id]="'daily-' + feature.featurePublicId"
+              [name]="'daily-' + feature.featurePublicId"
+              type="number"
+              min="1"
+              max="2147483647"
+              step="1"
+              dir="ltr"
+              [(ngModel)]="feature.dailyLimit"
+            />
+          </div>
+        </div>
+        } }
+      </fieldset>
+      } @empty {
+      <p class="muted">قابلیتی برای انتخاب در دسترس نیست.</p>
+      }
+    </section>
+    <app-form-actions [busy]="busy()" (cancelled)="editing = null" />
+  </form>
+  }
+</app-base-modal>
+
+<app-base-modal
+  [visible]="confirmation !== null"
+  (visibleChange)="!$event && (confirmation = null)"
+  [title]="confirmation?.action === 'publish' ? 'انتشار پیش‌نویس' : 'حذف پیش‌نویس'"
+  [busy]="busy()"
+  size="small"
+>
+  @if (confirmation; as pending) {
+  <p>
+    پیش‌نویس پلن «{{ planTitle(pending.plan) }}» {{ pending.action === 'publish' ? 'منتشر' : 'حذف'
+    }} شود؟
+  </p>
+  <form (ngSubmit)="change(pending.plan, pending.action)">
+    <app-form-actions
+      [submitLabel]="pending.action === 'publish' ? 'انتشار' : 'حذف'"
+      [danger]="pending.action === 'delete'"
+      [busy]="busy()"
+      (cancelled)="confirmation = null"
+    />
+  </form>
+  }
+</app-base-modal>

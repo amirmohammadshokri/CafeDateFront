@@ -1,6 +1,21 @@
-import { Routes } from '@angular/router';
-import { authGuard, permissionGuard } from './core/guards/auth.guard';
-import { adminResourceRoutes } from './features/administration/admin-navigation';
+import { inject } from '@angular/core';
+import { RedirectFunction, Router, Routes } from '@angular/router';
+import { map } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
+import { authGuard, canManage, managementGuard } from './core/guards/auth.guard';
+import { adminDestinations, adminResourceRoutes, rolesManagement, usersManagement } from './features/administration/admin-navigation';
+
+const managementHome: RedirectFunction = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.restore().pipe(map((user) => {
+    if (!user) return router.createUrlTree(['/login']);
+    const destination = adminDestinations.find((item) =>
+      canManage(item, (permission) => user.permissions.includes(permission)),
+    );
+    return router.createUrlTree(['/', destination?.path ?? 'account']);
+  }));
+};
 export const routes: Routes = [
   {
     path: 'login',
@@ -12,21 +27,18 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
       ...adminResourceRoutes,
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      {
-        path: 'dashboard',
-        loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.routes),
-      },
+      { path: '', pathMatch: 'full', redirectTo: managementHome },
+      { path: 'dashboard', pathMatch: 'full', redirectTo: managementHome },
       {
         path: 'users',
-        canActivate: [permissionGuard],
-        data: { permission: 'Users.Read' },
+        canActivate: [managementGuard],
+        data: { management: usersManagement },
         loadChildren: () => import('./features/users/users.routes').then((m) => m.routes),
       },
       {
         path: 'roles',
-        canActivate: [permissionGuard],
-        data: { permission: 'Roles.Read' },
+        canActivate: [managementGuard],
+        data: { management: rolesManagement },
         loadChildren: () => import('./features/roles/roles.routes').then((m) => m.routes),
       },
       {

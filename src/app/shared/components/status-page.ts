@@ -6,8 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   template: `<div class="status-page">
     <i class="pi pi-shield"></i>
     <h1>{{ forbidden ? 'دسترسی به این صفحه مجاز نیست' : 'صفحه پیدا نشد' }}</h1>
-    <p>برای ادامه به نمای کلی برگردید.</p>
-    <a routerLink="/dashboard" class="text-link">بازگشت به نمای کلی</a>
+    <a routerLink="/" class="text-link">بازگشت به پنل</a>
   </div>`,
 })
 export class StatusPage {

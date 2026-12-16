@@ -1,0 +1,39 @@
+<header class="page-heading"><h1>مدت بوست پروفایل</h1></header>
+@if (loading()) {
+<p class="empty-state" role="status">در حال بارگذاری…</p>
+} @else {
+<section class="data-panel account-panel password-form" aria-label="تنظیم مدت بوست پروفایل">
+  @if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+  } @if (success()) {
+  <p class="alert success" role="status">{{ success() }}</p>
+  } @if (savedDuration !== null) {
+  <form #editor="ngForm" (ngSubmit)="save(editor)">
+    <div class="field">
+      <label for="boost-duration">مدت هر بوست (دقیقه)</label>
+      <input
+        id="boost-duration"
+        name="durationInMinutes"
+        type="number"
+        class="resource-control"
+        min="1"
+        max="525600"
+        step="1"
+        required
+        dir="ltr"
+        [(ngModel)]="duration"
+        [disabled]="saving()"
+      />
+      <small class="muted">این مدت برای موجودی‌های بوست جدید اعمال می‌شود.</small>
+    </div>
+    <app-form-actions
+      [busy]="saving()"
+      [disabled]="duration === savedDuration"
+      [showCancel]="false"
+    />
+  </form>
+  } @else {
+  <p-button label="بارگذاری دوباره" icon="pi pi-refresh" [outlined]="true" (onClick)="load()" />
+  }
+</section>
+}

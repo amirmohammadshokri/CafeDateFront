@@ -8,7 +8,9 @@
 @if (key === 'profile-options' || key === 'selection-rules') {
 <nav class="resource-tabs" aria-label="تنظیمات پروفایل">
   <a routerLink="/profile-options" [class.active]="key === 'profile-options'">گزینه‌های پروفایل</a>
-  <a routerLink="/selection-rules" [class.active]="key === 'selection-rules'">قوانین انتخاب</a>
+    @if (allowed('Update')) {
+    <a routerLink="/selection-rules" [class.active]="key === 'selection-rules'">قوانین انتخاب</a>
+    }
 </nav>
 } @if (error()) {
 <p class="alert error" role="alert">{{ error() }}</p>
@@ -88,14 +90,6 @@
           }
           <td>
             <div class="row-tools">
-              <p-button
-                icon="pi pi-eye"
-                [text]="true"
-                size="small"
-                title="مشاهده"
-                ariaLabel="مشاهده"
-                (onClick)="open(row, true)"
-              />
               @if (canEdit(row)) {
               <p-button
                 icon="pi pi-pencil"
@@ -105,7 +99,7 @@
                 ariaLabel="ویرایش"
                 (onClick)="open(row)"
               />
-              @if (config.toggle) {
+              } @if (canToggle()) {
               <p-button
                 icon="pi pi-power-off"
                 [text]="true"
@@ -115,7 +109,7 @@
                 [ariaLabel]="row['isActive'] ? 'غیرفعال‌سازی' : 'فعال‌سازی'"
                 (onClick)="toggle(row)"
               />
-              } } @if (config.deletable && allowed('Delete')) {
+              } @if (config.deletable && allowed('Delete')) {
               <p-button
                 icon="pi pi-trash"
                 [text]="true"
@@ -178,13 +172,13 @@
 <app-base-modal
   [visible]="editorOpen()"
   (visibleChange)="!$event && close()"
-  [title]="readOnly ? 'مشاهده ' + config.singular : current ? 'ویرایش ' + config.singular : 'افزودن ' + config.singular"
+  [title]="current ? 'ویرایش ' + config.singular : 'افزودن ' + config.singular"
   [busy]="saving()"
   [size]="key === 'user-info' || key === 'appointment-places' ? 'wide' : 'large'"
 >
   @if (editorLoading()) {
   <p class="empty-state" role="status">در حال بارگذاری اطلاعات…</p>
-  } @else if (editorOpen()) { @if (lookupError()) {
+  } @if (editorOpen() && (current || !editorLoading())) { @if (lookupError()) {
   <p class="alert error" role="alert">{{ lookupError() }}</p>
   } @if (editorError()) {
   <p class="alert error" role="alert">{{ editorError() }}</p>
@@ -203,7 +197,19 @@
           <label [for]="'editor-' + field.key"
             >{{ field.label }} @if (field.required) { <span>*</span> }</label
           >
-          @switch (field.kind) { @case ('checkbox') {
+          @if (field.kind === 'date' || field.kind === 'datetime-local') {
+          <app-jalali-date-picker
+            [inputId]="'editor-' + field.key"
+            [name]="field.key"
+            [(ngModel)]="draft[field.key]"
+            [disabled]="disabled(field)"
+            [required]="field.required ?? false"
+            [withTime]="field.kind === 'datetime-local'"
+            [limitToToday]="field.key === 'birthDate'"
+            [minDate]="dateBound(field.minDateKey)"
+            [maxDate]="dateBound(field.maxDateKey)"
+          />
+          } @else { @switch (field.kind) { @case ('checkbox') {
           <input
             type="checkbox"
             class="resource-check"
@@ -285,14 +291,19 @@
             [(ngModel)]="draft[field.key]"
             [disabled]="disabled(field)"
             [required]="field.required ?? false"
-            [attr.step]="field.kind === 'datetime-local' || field.kind === 'time' ? 1 : null"
+            [attr.step]="field.kind === 'time' ? 1 : null"
             [maxlength]="field.maxLength ?? null"
             [attr.dir]="field.ltr ? 'ltr' : null"
           />
-          } } @if (hint(field); as message) { <small class="muted">{{ message }}</small> } @if
-          (editor.controls[field.key]?.touched && editor.controls[field.key]?.invalid) {
+          } } } @if (hint(field); as message) { <small class="muted">{{ message }}</small> } @if
+          (editor.controls[field.key]?.invalid && (editor.controls[field.key]?.touched ||
+            ((field.kind === 'date' || field.kind === 'datetime-local') && editor.controls[field.key]?.dirty))) {
           <small class="field-error"
-            >{{ editor.controls[field.key]?.getError('server') || 'مقدار این فیلد را بررسی کنید.'
+            >{{ editor.controls[field.key]?.getError('server') ||
+            (editor.controls[field.key]?.hasError('dateRange') ? 'تاریخ خارج از بازهٔ مجاز است.' :
+              editor.controls[field.key]?.hasError('invalidDate') ? 'تاریخ شمسی معتبر وارد کنید.' :
+              editor.controls[field.key]?.hasError('invalidTime') ? 'ساعت معتبر وارد کنید.' :
+              'مقدار این فیلد را بررسی کنید.')
             }}</small
           >
           }
@@ -300,17 +311,12 @@
         }
       </div>
     </section>
-    } @if (!readOnly) {
+    }
     <app-form-actions
       [busy]="saving()"
-      [disabled]="!!lookupError() || citiesLoading()"
+      [disabled]="editorLoading() || !!lookupError() || citiesLoading()"
       (cancelled)="close()"
     />
-    } @else {
-    <div class="dialog-actions">
-      <p-button type="button" label="بستن" [outlined]="true" (onClick)="close()" />
-    </div>
-    }
   </form>
   }
 </app-base-modal>

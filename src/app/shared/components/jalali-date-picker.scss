@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.date-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.date-input-group {
+  display: flex;
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.date-input-group input,
+.time-input,
+.calendar-toggle {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  min-height: 40px;
+}
+.date-input-group input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+  border-radius: 0 8px 8px 0;
+}
+.calendar-toggle {
+  width: 40px;
+  flex-shrink: 0;
+  border-inline-start: 0;
+  border-radius: 8px 0 0 8px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.time-input {
+  border-radius: 8px;
+  max-width: 100%;
+  padding-inline: 6px;
+}
+.date-fields :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:host(.ng-invalid.ng-touched) .date-input-group input,
+:host(.ng-invalid.ng-dirty) .date-input-group input {
+  border-color: var(--danger);
+}
+.calendar {
+  width: min(100%, 20rem);
+  margin-block-start: 7px;
+  padding: clamp(5px, 2vw, 12px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.month-nav,
+.day {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  min-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.month-nav {
+  width: 36px;
+  border-color: var(--border);
+  color: var(--accent);
+}
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.weekdays {
+  margin-block: 8px 3px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.day.other-month {
+  color: var(--muted);
+}
+.day.today {
+  border-color: var(--accent-border);
+}
+.day:hover:not(:disabled),
+.month-nav:hover,
+.calendar-toggle:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.day.selected {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+  font-weight: 600;
+}
+.day:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

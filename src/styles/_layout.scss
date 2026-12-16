@@ -61,22 +61,43 @@ summary:focus-visible {
   color: var(--muted);
   letter-spacing: 0;
 }
-.sidebar-section {
-  font-size: 12px;
-  color: var(--sidebar-muted);
-  margin: 48px 14px 12px;
-}
 .sidebar nav {
-  display: flex;
-  flex-direction: column;
+  margin-block: 25px 20px;
+  display: grid;
   gap: 8px;
 }
-.sidebar nav a {
-  min-height: 48px;
+.sidebar-group-toggle {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 12px 14px;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sidebar-text);
+  cursor: pointer;
+  text-align: start;
+  font-size: 13px;
+}
+.sidebar-group-toggle:is(:hover, [aria-expanded="true"]) {
+  background: var(--sidebar-border);
+}
+.sidebar-group-toggle > i { flex: 0 0 auto; font-size: 12px; }
+.sidebar-group-links:not([hidden]) {
+  display: grid;
+  gap: 3px;
+  margin-block: 5px 2px;
+  margin-inline-start: 10px;
+}
+.sidebar nav a {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
   border-radius: 10px;
   color: var(--sidebar-muted);
   font-size: 15px;
@@ -86,19 +107,15 @@ summary:focus-visible {
   color: var(--sidebar-text);
 }
 .sidebar nav a.active {
-  background: var(--autumn-gold);
-  color: var(--accent-dark);
+  background: var(--sidebar-active);
+  color: var(--brand-primary-text);
   font-weight: 600;
+}
+.sidebar :is(a, button):focus-visible {
+  outline-color: var(--brand-neutral);
 }
 .sidebar nav i {
   font-size: 17px;
-}
-.nav-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  margin-inline-start: auto;
 }
 .sidebar-footer {
   margin-top: auto;
@@ -112,14 +129,6 @@ summary:focus-visible {
   margin-top: 8px;
   font-size: 12px;
   color: var(--sidebar-muted);
-}
-.connection-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: var(--success);
-  border-radius: 50%;
-  margin-inline-end: 6px;
 }
 .workspace {
   margin-inline-start: 0;
@@ -217,7 +226,7 @@ h1 {
 }
 .welcome-card {
   border-radius: 20px;
-  background: var(--accent-dark);
+  background: var(--panel-gradient) var(--accent-dark);
   color: var(--on-primary);
   border: 1px solid var(--accent-dark);
   min-height: 200px;
@@ -307,14 +316,6 @@ a.quick-card:hover {
 .summary-note {
   font-size: 13px;
   color: var(--muted);
-}
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 18px 40px;
-  font-size: 12px;
-  color: var(--muted);
-  border-top: 1px solid var(--border);
 }
 .data-panel {
   background: var(--surface);
@@ -527,15 +528,17 @@ a.quick-card:hover {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--page-background);
 }
 .login-story {
   position: relative;
-  background: var(--accent-dark);
+  background: var(--panel-gradient) var(--accent-dark);
   color: var(--on-primary);
   min-height: 100vh;
   padding: 48px 58px;
   overflow: hidden;
+}
+.login-story .brand:focus-visible {
+  outline-color: var(--brand-neutral);
 }
 .brand.light small {
   color: var(--on-primary-muted);
@@ -580,7 +583,13 @@ a.quick-card:hover {
 }
 .login-box {
   width: 100%;
-  max-width: 370px;
+  max-width: 450px;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid var(--border);
+  border-block-start: 4px solid var(--brand-primary);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 16px 48px #3e4e5b17;
 }
 .login-box h2 {
   font-size: 26px;
@@ -708,9 +717,6 @@ a.quick-card:hover {
     align-items: flex-start;
     overflow: auto;
   }
-  .page-footer {
-    padding-inline: 18px;
-  }
   .login-screen {
     grid-template-columns: 1fr;
   }
@@ -786,15 +792,6 @@ a.quick-card:hover {
 .sidebar nav a {
   color: var(--sidebar-muted);
 }
-.sidebar nav a.active {
-  background: var(--autumn-gold);
-  color: var(--accent-dark);
-  border-inline-start: 3px solid var(--accent);
-}
-.sidebar-section {
-  color: var(--sidebar-muted);
-  margin-top: 30px;
-}
 .topbar {
   position: sticky;
   top: 0;
@@ -818,9 +815,6 @@ a.quick-card:hover {
 }
 .welcome-card h2 {
   font-size: 25px;
-}
-.login-story {
-  background: var(--accent-dark);
 }
 .login-story .brand small,
 .story-copy p,
@@ -937,11 +931,6 @@ app-sidebar > .sidebar {
   gap: 14px;
   min-width: 0;
 }
-.topbar-divider {
-  height: 30px;
-  width: 1px;
-  background: var(--border);
-}
 .account-menu-trigger {
   display: flex;
   align-items: center;
@@ -994,7 +983,7 @@ app-sidebar > .sidebar {
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: 0 10px 32px #332f2b18;
+  box-shadow: 0 10px 32px #3e4e5b18;
 }
 .account-popup .p-menu-item-link {
   padding: 12px 14px;
@@ -1027,32 +1016,6 @@ app-sidebar > .sidebar {
   opacity: 0.65;
   cursor: wait;
 }
-.notifications-drawer.p-drawer {
-  width: min(380px, 94vw);
-}
-.notification-empty {
-  text-align: center;
-  padding: 60px 20px;
-}
-.notification-empty > span {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 20px;
-  border-radius: 16px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 25px;
-}
-.notification-empty h2 {
-  font-size: 18px;
-}
-.notification-empty p {
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 2;
-}
 @media (max-width: 800px) {
   .topbar-tools {
     gap: 4px;
@@ -1063,9 +1026,6 @@ app-sidebar > .sidebar {
   .account-menu-trigger {
     padding: 6px;
     gap: 8px;
-  }
-  .topbar-divider {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1078,17 +1038,14 @@ app-sidebar > .sidebar {
   color: var(--sidebar-muted);
 }
 .sidebar nav a.active:hover {
-  background: var(--autumn-honey);
-  color: var(--accent-dark);
+  background: var(--sidebar-active-hover);
+  color: var(--brand-primary-text);
 }
 .sidebar .sidebar-logout {
   color: var(--sidebar-text);
 }
 .sidebar .sidebar-logout:hover {
   background: var(--sidebar-border);
-}
-.sidebar .connection-dot {
-  background: var(--autumn-gold);
 }
 .sidebar .brand img {
   border: 1px solid var(--sidebar-border);

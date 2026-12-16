@@ -16,7 +16,6 @@ import { Header } from '../header/header';
     <div class="workspace" [class.sidebar-visible]="menuOpen() && !mobile()">
       <app-header [menuOpened]="menuOpen()" (menu)="menuOpen.set(!menuOpen())" />
       <main id="main-content"><router-outlet /></main>
-      <footer class="page-footer">کافه‌دیت<span>پنل مدیریت شرکت</span></footer>
     </div>`,
 })
 export class AdminLayout {

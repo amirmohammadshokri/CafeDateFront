@@ -15,36 +15,50 @@
 }
 <ng-template #navigation>
   <aside class="sidebar">
-    <a class="brand" routerLink="/dashboard" (click)="onNavigate()"
+    <a class="brand" routerLink="/" (click)="onNavigate()"
       ><img src="icons/logo.svg" alt="" width="44" height="44" /><span
         >کافه‌دیت<small>مدیریت سامانه</small></span
       ></a
     >
-    <div class="sidebar-section">فضای مدیریت</div>
-    <nav aria-label="منوی اصلی">
-      <a routerLink="/dashboard" routerLinkActive="active" (click)="onNavigate()"
-        ><i class="pi pi-th-large"></i>نمای کلی</a
-      >
-      @if (session.has('Users.Read')) {
-      <a routerLink="/users" routerLinkActive="active" (click)="onNavigate()"
-        ><i class="pi pi-users"></i>کاربران<span class="nav-dot"></span
-      ></a>
-      } @if (session.has('Roles.Read')) {
-      <a routerLink="/roles" routerLinkActive="active" (click)="onNavigate()"
-        ><i class="pi pi-shield"></i>نقش‌ها و دسترسی‌ها</a
-      >
-      }
-      @for (item of destinations; track item.path) {
-        @if (session.has(item.permission)) {
-          <a [routerLink]="['/', item.path]" routerLinkActive="active"
-            [routerLinkActiveOptions]="{exact: true}" (click)="onNavigate()">
+    <nav aria-label="منوی مدیریت">
+      @for (group of groups(); track group.title; let index = $index) {
+      <div class="sidebar-group">
+        <button
+          type="button"
+          class="sidebar-group-toggle"
+          (click)="toggleGroup(group.title)"
+          [attr.aria-expanded]="expandedGroup() === group.title"
+          [attr.aria-controls]="'sidebar-group-' + index"
+        >
+          <span>{{ group.title }}</span>
+          <i
+            class="pi"
+            [class.pi-chevron-down]="expandedGroup() === group.title"
+            [class.pi-chevron-left]="expandedGroup() !== group.title"
+            aria-hidden="true"
+          ></i>
+        </button>
+        <div
+          class="sidebar-group-links"
+          role="group"
+          [attr.aria-label]="group.title"
+          [id]="'sidebar-group-' + index"
+          [hidden]="expandedGroup() !== group.title"
+        >
+          @for (item of group.destinations; track item.path) {
+          <a
+            [routerLink]="['/', item.path]"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{exact: true}"
+            (click)="onNavigate()"
+          >
             <i class="pi" [class]="item.icon" aria-hidden="true"></i>{{ item.title }}
           </a>
-        }
+          }
+        </div>
+      </div>
       }
-      <a routerLink="/account" routerLinkActive="active" (click)="onNavigate()"
-        ><i class="pi pi-user" aria-hidden="true"></i>حساب کاربری</a
-      >
     </nav>
     <div class="sidebar-footer">
       <button
@@ -56,9 +70,6 @@
         <i class="pi pi-sign-out" aria-hidden="true"></i
         ><span>{{ actions.busy() ? 'در حال خروج…' : 'خروج از حساب' }}</span>
       </button>
-      <span class="connection-dot"></span>پنل مدیریت کافه‌دیت<small
-        >مدیریت سامانه کافه‌دیت</small
-      >
     </div>
   </aside>
 </ng-template>

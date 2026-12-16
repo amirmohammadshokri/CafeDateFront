@@ -9,6 +9,7 @@ import { finalize, forkJoin, map, Observable, of, Subscription } from 'rxjs';
 import { SessionStore } from '../../core/auth/session.store';
 import { BaseModal } from '../../shared/components/base-modal';
 import { FormActions } from '../../shared/components/form-actions';
+import { JalaliDatePicker } from '../../shared/components/jalali-date-picker';
 import { applyApiError } from '../../shared/models/api-error';
 import { AdminData, AdminRecord, Choice, ProfileOption, SelectionRule } from './admin-data';
 import {
@@ -27,6 +28,7 @@ import { profileOptionTypes, ResourceKey, resources } from './admin-resources';
   imports: [
     BaseModal,
     FormActions,
+    JalaliDatePicker,
     FormsModule,
     ButtonModule,
     MultiSelectModule,
@@ -70,7 +72,6 @@ export class AdminResourcePage {
   current: AdminRecord | null = null;
   deleteTarget: AdminRecord | null = null;
   draft: Draft = {};
-  readOnly = false;
   lookups: Record<string, Choice[]> = {};
   private rules = new Map<string, SelectionRule>();
 
@@ -95,11 +96,8 @@ export class AdminResourcePage {
     const request: Observable<{ items: AdminRecord[]; totalCount: number; skip: number }> =
       this.key === 'selection-rules'
         ? this.api.rules().pipe(
-            map((rules) => ({
-              items: rules.map((rule) => ({ ...rule })),
-              totalCount: rules.length,
-              skip: 0,
-            })),
+            map((rules) => rules.filter((rule) => !rule.limitsFixed)),
+            map((rules) => ({ items: rules.map((rule) => ({ ...rule })), totalCount: rules.length, skip: 0 })),
           )
         : this.api.list(this.config.endpoint, skip, take, this.appliedSearch, this.optionType);
     this.listRequest = request.pipe(finalize(() => this.loading.set(false))).subscribe({
@@ -137,15 +135,19 @@ export class AdminResourcePage {
 
   canEdit(row: AdminRecord) {
     return (
-      this.allowed('Update') && !(this.key === 'selection-rules' && row['limitsFixed'] === true)
+      !!this.config.payload && this.allowed('Update') && !(this.key === 'selection-rules' && row['limitsFixed'] === true)
     );
   }
 
-  open(row: AdminRecord | null, viewOnly = false) {
+  canToggle() {
+    return !!this.config.toggle && this.allowed('Update');
+  }
+
+  open(row: AdminRecord | null) {
     if (
       row === null
         ? !this.config.creatable || !this.allowed('Create')
-        : !viewOnly && !this.canEdit(row)
+        : !this.canEdit(row)
     )
       return;
     this.editorRequest?.unsubscribe();
@@ -154,8 +156,7 @@ export class AdminResourcePage {
     this.editorError.set('');
     this.lookupError.set('');
     this.editorLoading.set(true);
-    this.current = row;
-    this.readOnly = viewOnly;
+    this.setEditorRecord(row);
     this.lookups = {};
     this.rules.clear();
     const record =
@@ -171,14 +172,7 @@ export class AdminResourcePage {
       .pipe(finalize(() => this.editorLoading.set(false)))
       .subscribe({
         next: (result) => {
-          this.current = result.record;
-          const initial = this.current
-            ? (this.config.prepare?.(this.current) ?? this.current)
-            : (this.config.initial ?? {});
-          this.draft = {
-            ...asDraft(initial, this.config.fields),
-            newRecord: this.current === null,
-          };
+          this.setEditorRecord(result.record);
           this.lookups['provinces'] = result.provinces.map((province) => ({
             value: province.publicId,
             label: province.name,
@@ -208,6 +202,14 @@ export class AdminResourcePage {
         },
         error: (error) => this.lookupError.set(applyApiError(error)),
       });
+  }
+
+  private setEditorRecord(record: AdminRecord | null) {
+    this.current = record;
+    const initial = record
+      ? (this.config.prepare?.(record) ?? record)
+      : (this.config.initial ?? {});
+    this.draft = { ...asDraft(initial, this.config.fields), newRecord: record === null };
   }
 
   close() {
@@ -274,13 +276,17 @@ export class AdminResourcePage {
     return [...groups].map(([title, fields]) => ({ title, fields }));
   }
 
+  dateBound(key: string | undefined) {
+    return key ? stringValue(this.draft[key]) : '';
+  }
+
   choices(field: Field) {
     return field.choices ?? this.lookups[field.lookup ?? ''] ?? [];
   }
 
   disabled(field: Field) {
     return (
-      this.readOnly ||
+      this.editorLoading() ||
       this.saving() ||
       (field.lockedOnEdit === true && this.current !== null) ||
       (field.lookup === 'cities' && (this.citiesLoading() || !this.draft['provincePublicId'])) ||
@@ -309,19 +315,27 @@ export class AdminResourcePage {
   }
 
   save(form: NgForm) {
-    if (this.readOnly || this.saving() || this.lookupError() || this.citiesLoading()) return;
+    if (
+      this.editorLoading() ||
+      this.saving() ||
+      this.lookupError() ||
+      this.citiesLoading()
+    )
+      return;
     if (form.invalid) {
       form.control.markAllAsTouched();
       this.editorError.set('اطلاعات مشخص‌شده را بررسی کنید.');
       return;
     }
     const current = this.current;
+    const buildPayload = this.config.payload;
+    if (!buildPayload) return;
     if (current ? !this.canEdit(current) : !this.config.creatable || !this.allowed('Create'))
       return;
     let payload: AdminRecord;
     let id: string | undefined;
     try {
-      payload = this.config.payload(this.draft, current);
+      payload = buildPayload(this.draft, current);
       if (!current && this.config.generateId) {
         id = idForNewRecord();
       }
@@ -350,12 +364,13 @@ export class AdminResourcePage {
   }
 
   toggle(row: AdminRecord) {
-    if (!this.config.toggle || !this.canEdit(row) || this.operating()) return;
+    const mode = this.config.toggle;
+    if (!mode || !this.canToggle() || this.operating()) return;
     const active = !row['isActive'];
     this.operating.set(true);
     this.error.set('');
     this.api
-      .toggle(this.config.endpoint, this.id(row), active)
+      .toggle(this.config.endpoint, this.id(row), active, mode)
       .pipe(
         finalize(() => this.operating.set(false)),
         takeUntilDestroyed(this.destroy),

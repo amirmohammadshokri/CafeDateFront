@@ -1,0 +1,85 @@
+<div class="date-picker" dir="rtl" (keydown.escape)="closeOnEscape($event)">
+  <div class="date-fields">
+    <div class="date-input-group">
+      <input
+        #dateInput
+        [id]="inputId()"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        dir="ltr"
+        placeholder="۱۴۰۵/۰۹/۲۶"
+        [value]="text()"
+        [disabled]="disabled()"
+        [attr.aria-required]="required()"
+        (input)="dateChanged(dateInput)"
+        (click)="openCalendar()"
+        (blur)="markTouched()"
+        (keydown.enter)="commitInput($event)"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="open() ? inputId() + '-calendar' : null"
+      />
+      <button
+        type="button"
+        class="calendar-toggle"
+        [disabled]="disabled()"
+        (click)="toggleCalendar()"
+        aria-label="تقویم شمسی"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="open() ? inputId() + '-calendar' : null"
+      >
+        <i class="pi pi-calendar" aria-hidden="true"></i>
+      </button>
+    </div>
+    @if (withTime()) {
+    <input
+      #timeInput
+      class="time-input"
+      type="time"
+      step="1"
+      dir="ltr"
+      aria-label="ساعت به وقت تهران"
+      [value]="time()"
+      [disabled]="disabled() || !currentDay()"
+      (input)="timeChanged(timeInput.value)"
+      (blur)="markTouched()"
+    />
+    }
+  </div>
+  @if (open()) {
+  <div class="calendar" role="dialog" aria-label="انتخاب تاریخ شمسی" [id]="inputId() + '-calendar'">
+    <div class="calendar-heading">
+      <button type="button" class="month-nav" aria-label="ماه قبل" (click)="changeMonth(-1)">
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+      </button>
+      <strong aria-live="polite">{{ title() }}</strong>
+      <button type="button" class="month-nav" aria-label="ماه بعد" (click)="changeMonth(1)">
+        <i class="pi pi-chevron-left" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="weekdays" aria-hidden="true">
+      <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span
+      ><span>ج</span>
+    </div>
+    <div class="days" role="group" aria-label="روزهای ماه">
+      @for (day of days(); track day.iso) {
+      <button
+        type="button"
+        class="day"
+        [class.other-month]="!day.inMonth"
+        [class.today]="isToday(day.iso)"
+        [class.selected]="day.iso === currentDay()"
+        [attr.aria-pressed]="day.iso === currentDay()"
+        [attr.aria-label]="day.label"
+        [attr.aria-current]="isToday(day.iso) ? 'date' : null"
+        [disabled]="outOfRange(day.iso)"
+        (click)="selectDate(day.iso)"
+      >
+        {{ day.number }}
+      </button>
+      }
+    </div>
+  </div>
+  }
+</div>

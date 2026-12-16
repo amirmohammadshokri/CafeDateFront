@@ -44,7 +44,7 @@ export class LoginPage {
               !returnUrl.startsWith('//') &&
               !returnUrl.startsWith('/login')
               ? returnUrl
-              : '/dashboard',
+              : '/',
           );
         },
         error: (error) => this.error.set(applyApiError(error, this.form)),

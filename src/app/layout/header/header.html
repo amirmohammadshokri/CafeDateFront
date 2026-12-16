@@ -12,16 +12,6 @@
     <span class="topbar-label">پنل مدیریت شرکت</span>
   </div>
   <div class="topbar-tools">
-    <p-button
-      icon="pi pi-bell"
-      [text]="true"
-      severity="secondary"
-      ariaLabel="اعلان‌ها"
-      [attr.aria-expanded]="notificationsOpened()"
-      aria-haspopup="dialog"
-      (onClick)="notificationsOpened.set(true)"
-    />
-    <span class="topbar-divider" aria-hidden="true"></span>
     <button
       type="button"
       class="account-menu-trigger"
@@ -61,18 +51,3 @@
 @if (actions.error()) {
 <div class="alert error" role="alert">{{ actions.error() }}</div>
 }
-<p-drawer
-  position="left"
-  header="اعلان‌ها"
-  [visible]="notificationsOpened()"
-  (visibleChange)="notificationsOpened.set($event)"
-  [blockScroll]="true"
-  ariaCloseLabel="بستن اعلان‌ها"
-  styleClass="notifications-drawer"
->
-  <div class="notification-empty">
-    <span><i class="pi pi-bell" aria-hidden="true"></i></span>
-    <h2>اعلان‌های سامانه</h2>
-    <p>اعلان‌های جدید سامانه در این بخش نمایش داده می‌شوند.</p>
-  </div>
-</p-drawer>

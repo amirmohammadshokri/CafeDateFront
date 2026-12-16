@@ -29,6 +29,45 @@ export interface Location {
   name: string;
 }
 
+export interface SubscriptionPrice {
+  period: number;
+  price: number;
+  giftBoostCount: number;
+}
+
+export interface SubscriptionFeature {
+  featurePublicId: string;
+  isUnlimited: boolean;
+  hourlyLimit: number | null;
+  dailyLimit: number | null;
+}
+
+export interface SubscriptionDraft {
+  prices: SubscriptionPrice[];
+  features: SubscriptionFeature[];
+}
+
+export interface SubscriptionVersion extends SubscriptionDraft {
+  versionNumber: number;
+}
+
+export interface SubscriptionPlan {
+  publicId: string;
+  code: number;
+  title: string;
+  isActive: boolean;
+  draft: SubscriptionVersion | null;
+  published: SubscriptionVersion | null;
+}
+
+export interface AppFeature {
+  publicId: string;
+  title: string;
+  isActive: boolean;
+}
+
+export type SubscriptionPlanAction = 'create' | 'delete' | 'publish' | 'activate' | 'deactivate';
+
 @Injectable({ providedIn: 'root' })
 export class AdminData {
   private readonly http = inject(HttpClient);
@@ -56,8 +95,10 @@ export class AdminData {
     return this.http.put<AdminRecord>(this.path(resource, id), payload);
   }
 
-  toggle(resource: string, id: string, isActive: boolean) {
-    return this.http.patch<AdminRecord>(this.path(resource, id) + '/active', { isActive });
+  toggle(resource: string, id: string, isActive: boolean, mode: 'active' | 'activate-deactivate') {
+    const url = this.path(resource, id);
+    if (mode === 'active') return this.http.patch<AdminRecord>(url + '/active', { isActive });
+    return this.http.patch<AdminRecord>(url + (isActive ? '/activate' : '/deactivate'), null);
   }
 
   remove(resource: string, id: string) {
@@ -95,6 +136,42 @@ export class AdminData {
     return this.http.get<{ publicId: string; title: string }[]>(
       API + '/appointment-places/advantages',
     );
+  }
+
+  subscriptionPlans() {
+    return this.http.get<SubscriptionPlan[]>(this.path('subscription-plans'));
+  }
+
+  subscriptionFeatures() {
+    const load = (skip: number) => this.http.get<Page<AppFeature>>(this.path('features'), {
+      params: { skip, take: 100 },
+    });
+    return load(0).pipe(
+      expand((page) => page.hasNext ? load(page.skip + page.take) : EMPTY),
+      reduce((features, page) => features.concat(page.items), [] as AppFeature[]),
+    );
+  }
+
+  changeSubscriptionPlan(id: string, action: SubscriptionPlanAction) {
+    const url = this.path('subscription-plans', id);
+    switch (action) {
+      case 'create': return this.http.post<SubscriptionPlan>(url + '/draft', null);
+      case 'delete': return this.http.delete<SubscriptionPlan>(url + '/draft');
+      case 'publish': return this.http.post<SubscriptionPlan>(url + '/draft/publish', null);
+      default: return this.http.patch<SubscriptionPlan>(url + '/' + action, null);
+    }
+  }
+
+  saveSubscriptionDraft(id: string, draft: SubscriptionDraft) {
+    return this.http.put<SubscriptionPlan>(this.path('subscription-plans', id) + '/draft', draft);
+  }
+
+  boostDuration() {
+    return this.http.get<number>(this.path('boost-settings'));
+  }
+
+  saveBoostDuration(durationInMinutes: number) {
+    return this.http.put<number>(this.path('boost-settings'), { durationInMinutes });
   }
 
   private path(resource: string, id?: string) {

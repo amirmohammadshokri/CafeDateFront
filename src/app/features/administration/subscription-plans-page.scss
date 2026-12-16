@@ -1,0 +1,60 @@
+.subscription-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+.plan-card {
+  padding: clamp(16px, 3vw, 24px);
+  border-block-start: 3px solid var(--brand-primary);
+  box-shadow: var(--shadow-card);
+}
+.plan-heading,
+.plan-actions,
+.plan-checkbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.plan-heading {
+  justify-content: space-between;
+}
+.plan-heading h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.plan-versions {
+  margin: 14px 0 18px;
+}
+.plan-versions div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-block-end: 1px solid var(--border);
+  padding-block: 6px;
+}
+.plan-versions dt {
+  color: var(--muted);
+}
+.plan-versions dd {
+  margin: 0;
+}
+.plan-card > small {
+  display: block;
+  margin-block-start: 10px;
+}
+.plan-fields {
+  min-inline-size: 0;
+  margin: 0 0 14px;
+  padding: 8px 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.plan-fields legend {
+  color: var(--muted);
+  padding-inline: 5px;
+}
+.plan-checkbox {
+  width: fit-content;
+  margin-block-end: 8px;
+}

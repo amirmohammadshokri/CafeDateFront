@@ -19,7 +19,9 @@ export type ResourceKey =
   | 'appointment-places'
   | 'user-info'
   | 'profile-options'
-  | 'selection-rules';
+  | 'selection-rules'
+  | 'features'
+  | 'boost-packages';
 
 export interface Resource {
   title: string;
@@ -33,12 +35,12 @@ export interface Resource {
   detail?: boolean;
   creatable?: boolean;
   deletable?: boolean;
-  toggle?: boolean;
+  toggle?: 'active' | 'activate-deactivate';
   columns: Column[];
   fields: Field[];
   initial?: AdminRecord;
   prepare?: (row: AdminRecord) => AdminRecord;
-  payload: (draft: Draft, current: AdminRecord | null) => AdminRecord;
+  payload?: (draft: Draft, current: AdminRecord | null) => AdminRecord;
 }
 
 const types = labelChoices(['بوست', 'کمپین']);
@@ -110,6 +112,47 @@ const convertPhoneDigits = (value: string) =>
   value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) - (digit >= '۰' ? 1776 : 1632)));
 
 export const resources: Record<ResourceKey, Resource> = {
+  features: {
+    title: 'قابلیت‌های اپلیکیشن',
+    singular: 'قابلیت',
+    icon: 'pi-sliders-h',
+    endpoint: 'features',
+    permission: 'Features',
+    toggle: 'activate-deactivate',
+    columns: [name('title'), { label: 'کد', key: 'code', ltr: true }, { label: 'توضیحات', key: 'description' }, status],
+    fields: [],
+  },
+  'boost-packages': {
+    title: 'بسته‌های بوست پروفایل',
+    singular: 'بسته بوست پروفایل',
+    icon: 'pi-box',
+    endpoint: 'boost-packages',
+    permission: 'BoostPackages',
+    detail: true,
+    creatable: true,
+    deletable: true,
+    toggle: 'activate-deactivate',
+    columns: [
+      name('title'),
+      { label: 'تعداد بوست', key: 'boostCount' },
+      { label: 'قیمت (تومان)', value: (row) => Number(row['priceInTomans']).toLocaleString('fa-IR') },
+      status,
+    ],
+    fields: [
+      { key: 'title', label: 'عنوان', required: true, maxLength: 200 },
+      { key: 'description', label: 'توضیحات', kind: 'textarea', maxLength: 1000 },
+      { key: 'boostCount', label: 'تعداد بوست', kind: 'number', required: true, min: 1, max: 2147483647 },
+      { key: 'priceInTomans', label: 'قیمت (تومان)', kind: 'number', required: true, min: 0.1, max: 999999999999999.9, step: '0.1' },
+    ],
+    initial: { boostCount: 1 },
+    payload: (draft) => {
+      const count = Number(draft['boostCount']);
+      const price = Number(draft['priceInTomans']);
+      if (!Number.isInteger(count) || count < 1 || count > 2147483647) throw new Error('تعداد بوست باید عدد صحیح مثبت باشد.');
+      if (!(price > 0) || !Number.isInteger(price * 10)) throw new Error('قیمت تومان باید مثبت و حداکثر یک رقم اعشار باشد.');
+      return { title: stringValue(draft['title']).trim(), description: nullableText(draft['description']), boostCount: count, priceInTomans: price };
+    },
+  },
   advantages: {
     title: 'امکانات مکان‌ها',
     singular: 'امکان',
@@ -121,7 +164,7 @@ export const resources: Record<ResourceKey, Resource> = {
     detail: true,
     creatable: true,
     deletable: true,
-    toggle: true,
+    toggle: 'active',
     columns: [name('title'), { label: 'توضیحات', key: 'description' }, status],
     fields: [
       { key: 'title', label: 'عنوان', required: true, maxLength: 100 },
@@ -134,8 +177,8 @@ export const resources: Record<ResourceKey, Resource> = {
     }),
   },
   'advertising-plans': {
-    title: 'پلن‌های تبلیغاتی',
-    singular: 'پلن تبلیغاتی',
+    title: 'پلن‌های تبلیغات مکان‌ها',
+    singular: 'پلن تبلیغات مکان',
     icon: 'pi-megaphone',
     endpoint: 'advertising-plans',
     permission: 'AdvertisingPlans',
@@ -143,7 +186,7 @@ export const resources: Record<ResourceKey, Resource> = {
     searchable: true,
     detail: true,
     creatable: true,
-    toggle: true,
+    toggle: 'active',
     columns: [
       name('title'),
       { label: 'نوع', value: (row) => optionLabel(types, row['type']) },
@@ -181,6 +224,7 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'startDate',
+        maxDateKey: 'endDate',
         label: 'شروع نمایش',
         kind: 'datetime-local',
         required: true,
@@ -189,6 +233,7 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'endDate',
+        minDateKey: 'startDate',
         label: 'پایان نمایش',
         kind: 'datetime-local',
         required: true,
@@ -197,11 +242,18 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'saleStartDate',
+        maxDateKey: 'saleEndDate',
         label: 'شروع فروش',
         kind: 'datetime-local',
         group: 'زمان‌بندی تهران',
       },
-      { key: 'saleEndDate', label: 'پایان فروش', kind: 'datetime-local', group: 'زمان‌بندی تهران' },
+      {
+        key: 'saleEndDate',
+        minDateKey: 'saleStartDate',
+        label: 'پایان فروش',
+        kind: 'datetime-local',
+        group: 'زمان‌بندی تهران',
+      },
     ],
     initial: { type: 1, price: 0, priority: 0, rankingStrategy: 1 },
     prepare: (row) => ({
@@ -364,7 +416,7 @@ export const resources: Record<ResourceKey, Resource> = {
     },
   },
   'user-info': {
-    title: 'پروفایل کاربران',
+    title: 'کاربران اپلیکیشن',
     singular: 'پروفایل',
     icon: 'pi-id-card',
     endpoint: 'user-info',

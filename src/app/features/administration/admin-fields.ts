@@ -24,6 +24,8 @@ export interface Field {
   min?: number;
   max?: number;
   step?: string;
+  minDateKey?: string;
+  maxDateKey?: string;
   choices?: Choice[];
   lookup?: string;
   when?: (draft: Draft) => boolean;
