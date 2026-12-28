@@ -1,3 +1,6 @@
+import { PersianTimeField } from '../../shared/components/persian-time-field';
+import { advertisingPreview, advertisingTemplate, advertisingTemplates } from './advertising-package';
+import { PlaceSettingsPanel } from './place-settings-panel';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,6 +29,8 @@ import { profileOptionTypes, ResourceKey, resources } from './admin-resources';
 @Component({
   selector: 'app-admin-resource-page',
   imports: [
+    PersianTimeField,
+    PlaceSettingsPanel,
     BaseModal,
     FormActions,
     JalaliDatePicker,
@@ -46,6 +51,12 @@ export class AdminResourcePage {
   readonly key = this.route.snapshot.data['resource'] as ResourceKey;
   readonly config = resources[this.key];
   readonly optionTypes = profileOptionTypes;
+  readonly advertisingTemplates = advertisingTemplates;
+  advertisingPreview() { return advertisingPreview(this.draft); }
+  applyAdvertisingTemplate(id: string) {
+    if (this.current || this.saving() || this.editorLoading()) return;
+    this.draft = { ...this.draft, ...advertisingTemplate(id) };
+  }
 
   readonly rows = signal<AdminRecord[]>([]);
   readonly total = signal(0);
@@ -69,6 +80,7 @@ export class AdminResourcePage {
   readonly editorError = signal('');
   readonly lookupError = signal('');
   readonly deleteError = signal('');
+  settingsPlace: AdminRecord | null = null;
   current: AdminRecord | null = null;
   deleteTarget: AdminRecord | null = null;
   draft: Draft = {};
@@ -167,12 +179,16 @@ export class AdminResourcePage {
       provinces: locations ? this.api.provinces() : of([]),
       activeAdvantages: this.key === 'appointment-places' ? this.api.placeAdvantages() : of([]),
       activeProfileOptions: this.key === 'user-info' ? this.api.profileOptions() : of([]),
+      facilityIcons: this.key === 'advantages' ? this.api.facilityIconOptions() : of([]),
+      profileIcons: this.key === 'profile-options' ? this.api.profileIconOptions() : of([]),
       rules: this.key === 'user-info' ? this.api.rules() : of([]),
     })
       .pipe(finalize(() => this.editorLoading.set(false)))
       .subscribe({
         next: (result) => {
           this.setEditorRecord(result.record);
+          this.lookups['facilityIcons'] = result.facilityIcons.map(item => ({value:item.code,label:item.title}));
+          this.lookups['profileIcons'] = [{value:'',label:'بدون آیکن اختصاصی'},...result.profileIcons.map(item => ({value:item.code,label:item.title}))];
           this.lookups['provinces'] = result.provinces.map((province) => ({
             value: province.publicId,
             label: province.name,
@@ -268,6 +284,7 @@ export class AdminResourcePage {
   groups() {
     const groups = new Map<string, Field[]>();
     for (const field of this.config.fields) {
+      if (field.key === 'latitude' || field.key === 'longitude') continue;
       if (field.when && !field.when(this.draft)) continue;
       const group = field.group ?? '';
       if (!groups.has(group)) groups.set(group, []);
@@ -280,8 +297,19 @@ export class AdminResourcePage {
     return key ? stringValue(this.draft[key]) : '';
   }
 
+  iconClass(value: unknown): string {
+    if (typeof value === 'string' && /^pi-[a-z0-9-]+$/.test(value)) return 'pi ' + value;
+    const icons: Record<string,string> = {
+      local_cafe_outlined:'pi pi-shop',menu_book_outlined:'pi pi-book',movie_outlined:'pi pi-video',music_note_outlined:'pi pi-volume-up',flight_outlined:'pi pi-send',location_city_outlined:'pi pi-building',forest_outlined:'pi pi-map',cake_outlined:'pi pi-gift',restaurant_outlined:'pi pi-shopping-bag',mic_external_on_outlined:'pi pi-microphone',self_improvement_outlined:'pi pi-sparkles',fitness_center_outlined:'pi pi-bolt',camera_alt_outlined:'pi pi-camera',park_outlined:'pi pi-map',hiking_outlined:'pi pi-compass',casino_outlined:'pi pi-th-large',palette_outlined:'pi pi-palette',museum_outlined:'pi pi-building-columns',edit_note_outlined:'pi pi-pencil',yard_outlined:'pi pi-sun',downhill_skiing_outlined:'pi pi-compass',sports_tennis_outlined:'pi pi-circle',pets_outlined:'pi pi-heart',person_outline:'pi pi-user',favorite_outline:'pi pi-heart',smile:'pi pi-face-smile',handshake_outlined:'pi pi-users',volunteer_activism_outlined:'pi pi-heart-fill',verified_user_outlined:'pi pi-shield',explore_outlined:'pi pi-compass',trending_up_outlined:'pi pi-chart-line',psychology_outlined:'pi pi-lightbulb',card_giftcard_outlined:'pi pi-gift',spa_outlined:'pi pi-sparkles',groups_outlined:'pi pi-users',wb_sunny_outlined:'pi pi-sun',lightbulb_outline:'pi pi-lightbulb',celebration_outlined:'pi pi-star',people_outline:'pi pi-users',language_outlined:'pi pi-globe',visibility_outlined:'pi pi-eye',interests_outlined:'pi pi-star',
+    };
+    return typeof value === 'string' && value ? icons[value] ?? 'pi pi-tag' : 'pi pi-ban';
+  }
   choices(field: Field) {
     return field.choices ?? this.lookups[field.lookup ?? ''] ?? [];
+  }
+
+  isRequired(field: Field) {
+    return field.required === true || field.requiredWhen?.(this.draft) === true;
   }
 
   disabled(field: Field) {
@@ -302,6 +330,8 @@ export class AdminResourcePage {
 
   hint(field: Field) {
     const rule = this.rules.get(field.key);
+    if (this.key === 'advertising-plans' && (field.key === 'saleStartDate' || field.key === 'saleEndDate'))
+      return this.draft['type'] === 2 ? 'بازهٔ عرضه الزامی است؛ پس از پایان نمایش، بسته قابل انتخاب نیست.' : 'اختیاری؛ خالی باشد تا عرضه از نظر این تاریخ محدود نشود.';
     if (!rule) return field.hint;
     return rule.minSelections > 0
       ? 'حداقل ' + rule.minSelections + ' و حداکثر ' + rule.maxSelections + ' انتخاب'

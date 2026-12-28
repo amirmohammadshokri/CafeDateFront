@@ -1,0 +1,60 @@
+<section class="operations" dir="rtl">
+<header><h1>{{title}}</h1><p-button label="تازه‌سازی" icon="pi pi-refresh" [outlined]="true" (onClick)="load(true)" [disabled]="loading()" /></header>
+@if(error()){<p role="alert" class="error">{{error()}}</p>}
+@if(mode==='finance'){
+<p class="notice">مبالغ به تومان نمایش داده می‌شوند. اعتبار هدیه غیرقابل برداشت است. این گزارش موجودی حساب بانکی نیست؛ اتصال درگاه و تطبیق بانکی هنوز فعال نشده است.</p>
+<div class="cards">@for(card of summaryCards;track card.key){<article><p>{{card.title}}</p><strong>{{money(summary()[card.key])}}</strong></article>}</div>
+<nav><a routerLink="/finance-users">مالی کاربران اپلیکیشن</a><a routerLink="/finance-venues">مالی محل‌های قرار</a></nav>
+ }@else if(mode==='venue-reviews'){
+<p class="notice">مکان‌ها پس از ثبت‌نام در انتظار بررسی هستند. برای تأیید، کارت ملی مسئول مکان و یکی از مدارک جواز کسب یا قرارداد لازم است. فعال‌کردن مکان، نمایش عمومی آن را مجاز می‌کند.</p>
+<form (ngSubmit)="skip=0;load()" class="filters"><label>وضعیت<select name="reviewFilter" [(ngModel)]="status"><option value="">همه</option><option value="Pending">در حال بررسی</option><option value="Active">تأیید و فعال</option><option value="Inactive">غیرفعال یا ردشده</option></select></label><p-button type="submit" label="نمایش"/></form>
+<div class="table-wrap"><table><thead><tr><th>مکان</th><th>وضعیت مدارک</th><th>فعالیت</th><th>دلیل تصمیم</th><th>عملیات</th></tr></thead><tbody>
+@for(row of rows();track row['publicId']){<tr><td>{{row['title']}}</td><td>{{label(row['reviewStatus'])}}</td><td>{{row['isEnabled']?'فعال':'غیرفعال'}}</td><td>{{row['reviewReason']||'—'}}</td><td><p-button label="مدارک و بررسی" icon="pi pi-id-card" [outlined]="true" [disabled]="busy()" (onClick)="openVenue(row)"/></td></tr>}@empty{<tr><td colspan="5">{{loading()?'در حال دریافت…':'مکانی یافت نشد.'}}</td></tr>}
+</tbody></table></div>
+<footer><p-button label="قبلی" [disabled]="skip===0||loading()" (onClick)="page(-1)"/><span>{{total().toLocaleString('fa-IR')}} مکان</span><p-button label="بعدی" [disabled]="skip+take>=total()||loading()" (onClick)="page(1)"/></footer>
+}@else{
+<form (ngSubmit)="skip=0;load()" class="filters"><input name="search" [(ngModel)]="search" placeholder="جست‌وجوی نام یا شناسه حساب" aria-label="جست‌وجو"/><p-button type="submit" label="جست‌وجو" icon="pi pi-search" /></form>
+<div class="table-wrap"><table><thead><tr><th>حساب</th><th>اعتبار نقدی</th><th>اعتبار هدیه</th><th>مجموع</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+@for(row of rows();track row['publicId']){<tr><td>{{row['ownerName']}}</td><td>{{money(row['cashRials'])}}</td><td>{{money(row['giftRials'])}}</td><td>{{money(row['totalRials'])}}</td><td>{{row['isBlocked']?'مسدود':'فعال'}}</td><td><p-button label="تاریخچه و خریدها" [outlined]="true" (onClick)="openWallet(row)" /></td></tr>}
+@empty{<tr><td colspan="6">{{loading()?'در حال دریافت اطلاعات…':'حسابی یافت نشد.'}}</td></tr>}
+</tbody></table></div>
+<footer><p-button label="قبلی" [outlined]="true" [disabled]="skip===0||loading()" (onClick)="page(-1)"/><span>{{total().toLocaleString('fa-IR')}} حساب</span><p-button label="بعدی" [outlined]="true" [disabled]="skip+take>=total()||loading()" (onClick)="page(1)"/></footer>
+}
+</section>
+<app-base-modal [visible]="!!selected && mode.startsWith('finance-')" (visibleChange)="!$event && (selected=null)" [title]="'حساب مالی — '+(selected?.['ownerName']??'')" size="wide" [busy]="busy()">
+@if(selected){
+<p>اعتبار نقدی: {{money(selected['cashRials'])}} · هدیه: {{money(selected['giftRials'])}}</p>
+<div class="actions">
+@if(session.has('Finance.Credit')){<p-button label="افزایش اعتبار" icon="pi pi-plus" (onClick)="openCredit()"/>}
+<p-button label="گردش حساب" [outlined]="tab!=='history'" (onClick)="tab='history'"/><p-button label="شارژهای زرین‌پال" [outlined]="tab!=='topups'" (onClick)="tab='topups'"/><p-button label="خریدها و پرداخت‌ها" [outlined]="tab!=='orders'" (onClick)="tab='orders'"/>
+@if(selected['kind']==='User' && session.has('UserSubscriptions.Read')){<p-button label="تاریخچه اشتراک" [outlined]="tab!=='subscriptions'" (onClick)="tab='subscriptions'"/>}
+</div>
+@if(tab==='history'){<div class="table-wrap"><table><thead><tr><th>زمان</th><th>نوع</th><th>نقدی</th><th>هدیه</th><th>مانده پس از عملیات</th><th>توضیح</th></tr></thead><tbody>@for(h of history;track h['publicId']){<tr><td>{{date(h['createdAt'])}}</td><td>{{label(h['kind'])}}</td><td>{{money(h['cashRials'])}}</td><td>{{money(h['giftRials'])}}</td><td>{{money(h['balanceAfterRials'])}}</td><td>{{h['reason']}}</td></tr>}@empty{<tr><td colspan="6">گردشی ثبت نشده است.</td></tr>}</tbody></table></div>}
+@if(tab==='orders'){<label>دلیل بازپرداخت<input [(ngModel)]="reason" placeholder="دلیل بازپرداخت"/></label><div class="table-wrap"><table><thead><tr><th>محصول</th><th>نوع</th><th>مبلغ</th><th>وضعیت</th><th>زمان</th><th>عملیات</th></tr></thead><tbody>@for(o of orders;track o['publicId']){<tr><td>{{o['title']}}</td><td>{{label(o['kind'])}}</td><td>{{money(o['amountRials'])}}</td><td>{{label(o['status'])}}</td><td>{{date(o['createdAt'])}}</td><td>@if(o['status']==='Paid' && session.has('Finance.Refund')){<p-button label="بازپرداخت" [outlined]="true" (onClick)="refund(o)"/>}</td></tr>}@empty{<tr><td colspan="6">خریدی ثبت نشده است.</td></tr>}</tbody></table></div>}
+@if(tab==='topups'){<div class="table-wrap"><table><thead><tr><th>مبلغ</th><th>نوع</th><th>وضعیت</th><th>شماره مرجع</th><th>زمان</th></tr></thead><tbody>@for(payment of topUps;track payment['publicId']){<tr><td>{{money(payment['amountRials'])}}</td><td>{{payment['isSandbox']?'آزمایشی — غیرنقدی':'واقعی'}}</td><td>{{label(payment['status'])}}</td><td>{{payment['referenceId']||'—'}}</td><td>{{date(payment['createdAt'])}}</td></tr>}@empty{<tr><td colspan="5">شارژی از درگاه ثبت نشده است.</td></tr>}</tbody></table></div>}
+@if(tab==='subscriptions'){@for(s of subscriptions;track $index){<article><strong>{{s['planTitle']??s['planCode']}}</strong><p>{{label(s['status'])}} · {{date(s['startedAt']??s['createdAt'])}}</p></article>}@empty{<p>اشتراکی ثبت نشده است.</p>}}
+@if(session.has('Finance.Update')){<div class="actions"><input [(ngModel)]="reason" placeholder="دلیل تغییر وضعیت کیف پول" aria-label="دلیل تغییر وضعیت"/><p-button [label]="selected['isBlocked']?'رفع مسدودی':'مسدودکردن کیف پول'" [outlined]="true" (onClick)="blockWallet()"/></div>}
+<p class="notice">۱۰۰ گردش و خرید آخر نمایش داده می‌شود.</p>
+}
+</app-base-modal>
+<app-base-modal [(visible)]="creditOpen" title="ثبت افزایش اعتبار" [busy]="busy()">
+<form #creditForm="ngForm" (ngSubmit)="credit(creditForm)" class="credit-form">
+<label>مبلغ به تومان<input type="number" name="amount" [(ngModel)]="creditAmount" required min="1" step="1"/></label>
+<label>نوع اعتبار<select name="gift" [(ngModel)]="creditGift"><option [ngValue]="true">هدیه — غیرقابل برداشت</option><option [ngValue]="false">نقدی — با مرجع پرداخت</option></select></label>
+<label>دلیل<input name="reason" [(ngModel)]="reason" required maxlength="500"/></label>
+@if(!creditGift){<label>مرجع پرداخت<input name="reference" [(ngModel)]="externalReference" required maxlength="100"/></label>}
+<app-form-actions [busy]="busy()" (cancelled)="creditOpen=false"/>
+</form></app-base-modal>
+
+<app-base-modal [visible]="!!selected && mode==='venue-reviews'" (visibleChange)="!$event && (selected=null)" [title]="'بررسی هویت — '+(selected?.['title']??'')" size="wide" [busy]="busy()">
+@if(mode==='venue-reviews' && selected){
+@if(busy()){<p role="status">در حال دریافت یا ذخیره اطلاعات…</p>}
+@if(error()){<p class="error" role="alert">{{error()}}</p>}
+<h3>مدارک خصوصی مکان</h3><p class="notice">مدارک فقط برای بررسی مدیریت هستند و در فهرست عمومی نمایش داده نمی‌شوند.</p>
+@for(doc of documents;track doc['publicId']){<article><strong>{{label(doc['kind'])}}</strong><p>{{date(doc['createdAt'])}}</p><p-button label="دریافت و بررسی مدرک" icon="pi pi-download" [outlined]="true" [disabled]="busy()" (onClick)="download(doc)"/></article>}@empty{<p>هنوز مدرکی ارسال نشده است. تأیید مکان تا دریافت مدارک امکان‌پذیر نیست.</p>}
+@if(session.has('VenueReviews.Update')){
+<h3>ثبت مدرک دریافت‌شده</h3><div class="credit-form"><label>نوع مدرک<select [(ngModel)]="documentKind"><option value="NationalId">کارت ملی</option><option value="License">جواز کسب</option><option value="Contract">قرارداد</option></select></label><label>فایل مدرک — تصویر یا PDF تا ۵ مگابایت<input type="file" accept="image/jpeg,image/png,application/pdf" (change)="chooseFile($event)"/></label><p-button label="بارگذاری مدرک" [disabled]="busy()||!file" (onClick)="upload()"/></div>
+<h3>تصمیم مدیریت</h3><div class="credit-form"><label>وضعیت<select [(ngModel)]="reviewStatus"><option value="Pending">در حال بررسی</option><option value="Active">تأیید و فعال‌سازی</option><option value="Inactive">غیرفعال</option><option value="Rejected">رد مدارک و درخواست اصلاح</option></select></label><label>توضیح تصمیم<textarea [(ngModel)]="reason" rows="3" maxlength="500"></textarea></label><p-button label="ثبت تصمیم مدیریت" icon="pi pi-check" [disabled]="busy()" (onClick)="review()"/></div>
+}
+}
+</app-base-modal>

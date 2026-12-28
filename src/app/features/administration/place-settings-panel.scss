@@ -1,0 +1,10 @@
+.settings-section { margin-block: 1.5rem; border-block-start: 1px solid var(--border); padding-block-start: 1rem; }
+fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-block: 1rem; min-width: 0; }
+legend { padding-inline: .5rem; }
+.field { display: grid; gap: .4rem; margin-block: .7rem; }
+.offer-row { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; }
+.offer-row h3 { margin: 0; }
+.weekdays { display: flex; flex-wrap: wrap; gap: 1rem; }
+.weekdays label { display: flex; align-items: center; gap: .4rem; }
+.date-row { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.date-row .field { flex: 1; min-width: 180px; }

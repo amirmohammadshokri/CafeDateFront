@@ -33,18 +33,7 @@
       </button>
     </div>
     @if (withTime()) {
-    <input
-      #timeInput
-      class="time-input"
-      type="time"
-      step="1"
-      dir="ltr"
-      aria-label="ساعت به وقت تهران"
-      [value]="time()"
-      [disabled]="disabled() || !currentDay()"
-      (input)="timeChanged(timeInput.value)"
-      (blur)="markTouched()"
-    />
+    <app-persian-time-field [timeValue]="time()" [readOnly]="disabled() || !currentDay()" (timeValueChange)="timeChanged($event)" />
     }
   </div>
   @if (open()) {

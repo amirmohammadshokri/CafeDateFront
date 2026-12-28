@@ -1,3 +1,4 @@
+import { advertisingTypes, advertisingRanking } from './advertising-package';
 import { AdminRecord, Choice } from './admin-data';
 import {
   asRecord,
@@ -43,8 +44,8 @@ export interface Resource {
   payload?: (draft: Draft, current: AdminRecord | null) => AdminRecord;
 }
 
-const types = labelChoices(['بوست', 'کمپین']);
-const ranking = labelChoices(['چرخشی', 'افت زمانی', 'چرخش وزنی']);
+const types = advertisingTypes;
+const ranking = advertisingRanking;
 const placeTypes = labelChoices(['کافه', 'سینما', 'رستوران', 'کافه‌بازی', 'کافه‌رستوران']);
 const relationship = labelChoices([
   'آشنایی',
@@ -165,11 +166,11 @@ export const resources: Record<ResourceKey, Resource> = {
     creatable: true,
     deletable: true,
     toggle: 'active',
-    columns: [name('title'), { label: 'توضیحات', key: 'description' }, status],
+    columns: [{label:'آیکن',key:'icon'}, name('title'), { label: 'توضیحات', key: 'description' }, status],
     fields: [
       { key: 'title', label: 'عنوان', required: true, maxLength: 100 },
       { key: 'description', label: 'توضیحات', kind: 'textarea', maxLength: 500 },
-      { key: 'icon', label: 'آیکون', maxLength: 50, ltr: true },
+      { key: 'icon', label: 'آیکن استاندارد', kind: 'icon', lookup: 'facilityIcons' },
     ],
     payload: (draft) => ({
       title: stringValue(draft['title']).trim(),
@@ -190,24 +191,29 @@ export const resources: Record<ResourceKey, Resource> = {
     columns: [
       name('title'),
       { label: 'نوع', value: (row) => optionLabel(types, row['type']) },
-      { label: 'قیمت', value: (row) => Number(row['price']).toLocaleString('fa-IR') },
+      { label: 'قیمت (تومان)', value: (row) => Number(row['price']).toLocaleString('fa-IR') },
+      { label: 'مدت / بازهٔ نمایش', value: (row) => stringValue(row['durationLabel']) || '—' },
+      { label: 'روش نمایش', value: (row) => stringValue(row['rankingLabel']) || optionLabel(ranking, row['rankingStrategy']) },
       { label: 'پایان عرضه', value: (row) => displayDateTime(row['saleEndDate']) },
       status,
     ],
     fields: [
-      { key: 'title', label: 'عنوان', required: true, maxLength: 100 },
-      { key: 'type', label: 'نوع پلن', kind: 'select', choices: types, required: true },
-      { key: 'description', label: 'توضیحات', kind: 'textarea', maxLength: 500 },
-      { key: 'price', label: 'قیمت', kind: 'number', required: true, min: 0, step: '0.01' },
+      { key: 'title', label: 'عنوان بسته', required: true, maxLength: 100, hint: 'نام روشن برای صاحب مکان؛ مثلاً بوست سریع ۳ساعته یا پروموشن آخر هفته' },
+      { key: 'type', label: 'خانوادهٔ تبلیغ', kind: 'select', choices: types, required: true, hint: 'بوست از زمان فعال‌سازی محاسبه می‌شود؛ پروموشن تاریخ شروع و پایان مشخص دارد.' },
+      { key: 'description', label: 'مزیت بسته برای صاحب مکان', kind: 'textarea', maxLength: 500, hint: 'محل نمایش و مزیت واقعی را بنویسید؛ رتبهٔ اول دائمی یا مشتری تضمینی وعده داده نشود.' },
+      { key: 'price', label: 'قیمت بسته (تومان)', kind: 'number', required: true, min: 0, step: '0.01' },
       {
         key: 'durationInMinutes',
         label: 'مدت بوست (دقیقه)',
         kind: 'number',
         required: true,
         min: 1,
+        max: 2147483647,
+        step: '1',
+        hint: '۱۸۰ دقیقه = ۳ ساعت؛ ۱۴۴۰ دقیقه = یک روز',
         when: (d) => d['type'] === 1,
       },
-      { key: 'priority', label: 'اولویت', kind: 'number', required: true, min: 0 },
+      { key: 'priority', label: 'اولویت', kind: 'number', required: true, min: 0, max: 2147483647, step: '1', when: (d) => d['rankingStrategy'] === 2, hint: 'فقط در افت زمانی مؤثر است؛ در نمایش چرخشی اثری ندارد.' },
       {
         key: 'capacity',
         label: 'سقف خرید',
@@ -221,11 +227,12 @@ export const resources: Record<ResourceKey, Resource> = {
         kind: 'select',
         choices: ranking,
         required: true,
+        hint: 'چرخشی پیشنهاد می‌شود؛ افت زمانی به تبلیغ تازه‌تر امتیاز بیشتری می‌دهد.',
       },
       {
         key: 'startDate',
         maxDateKey: 'endDate',
-        label: 'شروع نمایش',
+        label: 'شروع نمایش پروموشن',
         kind: 'datetime-local',
         required: true,
         group: 'زمان‌بندی تهران',
@@ -234,7 +241,7 @@ export const resources: Record<ResourceKey, Resource> = {
       {
         key: 'endDate',
         minDateKey: 'startDate',
-        label: 'پایان نمایش',
+        label: 'پایان نمایش پروموشن',
         kind: 'datetime-local',
         required: true,
         group: 'زمان‌بندی تهران',
@@ -243,14 +250,16 @@ export const resources: Record<ResourceKey, Resource> = {
       {
         key: 'saleStartDate',
         maxDateKey: 'saleEndDate',
-        label: 'شروع فروش',
+        label: 'شروع عرضهٔ بسته',
+        requiredWhen: (d) => d['type'] === 2,
         kind: 'datetime-local',
         group: 'زمان‌بندی تهران',
       },
       {
         key: 'saleEndDate',
         minDateKey: 'saleStartDate',
-        label: 'پایان فروش',
+        label: 'پایان عرضهٔ بسته',
+        requiredWhen: (d) => d['type'] === 2,
         kind: 'datetime-local',
         group: 'زمان‌بندی تهران',
       },
@@ -272,11 +281,17 @@ export const resources: Record<ResourceKey, Resource> = {
       const saleStartDate = tehranDateToUtc(draft['saleStartDate']);
       const saleEndDate = tehranDateToUtc(draft['saleEndDate']);
       if (campaign && (!saleStartDate || !saleEndDate))
-        throw new Error('برای کمپین، شروع و پایان فروش را وارد کنید.');
+        throw new Error('برای پروموشن، شروع و پایان عرضه را وارد کنید.');
       if (saleStartDate && saleEndDate && saleStartDate >= saleEndDate)
         throw new Error('پایان فروش باید بعد از شروع فروش باشد.');
       if (startDate && endDate && startDate >= endDate)
         throw new Error('پایان نمایش باید بعد از شروع نمایش باشد.');
+      if (![1, 2].includes(Number(draft['rankingStrategy'])))
+        throw new Error('یکی از روش‌های نمایش قابل ارائه را انتخاب کنید.');
+      if (!campaign && (!Number.isInteger(Number(draft['durationInMinutes'])) || Number(draft['durationInMinutes']) < 1))
+        throw new Error('مدت بوست باید تعداد دقیقهٔ صحیح و مثبت باشد.');
+      if (campaign && saleEndDate && endDate && saleEndDate > endDate)
+        throw new Error('پایان عرضه نباید پس از پایان نمایش پروموشن باشد.');
       return {
         ...draft,
         title: stringValue(draft['title']).trim(),
@@ -324,6 +339,7 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'latitude',
+        when: () => false,
         label: 'عرض جغرافیایی',
         kind: 'number',
         min: -90,
@@ -334,6 +350,7 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'longitude',
+        when: () => false,
         label: 'طول جغرافیایی',
         kind: 'number',
         min: -180,
@@ -462,6 +479,7 @@ export const resources: Record<ResourceKey, Resource> = {
       lookupField('cityPublicId', 'شهر', 'cities', 'موقعیت'),
       {
         key: 'latitude',
+        when: () => false,
         label: 'عرض جغرافیایی',
         kind: 'number',
         min: -90,
@@ -472,6 +490,7 @@ export const resources: Record<ResourceKey, Resource> = {
       },
       {
         key: 'longitude',
+        when: () => false,
         label: 'طول جغرافیایی',
         kind: 'number',
         min: -180,
@@ -580,7 +599,7 @@ export const resources: Record<ResourceKey, Resource> = {
     icon: 'pi-tags',
     endpoint: 'user-info-settings/options',
     permission: 'Users',
-    idKey: 'id',
+    idKey: 'publicId',
     creatable: true,
     columns: [
       name('title'),
@@ -597,6 +616,7 @@ export const resources: Record<ResourceKey, Resource> = {
         lockedOnEdit: true,
       },
       { key: 'title', label: 'عنوان', required: true, maxLength: 100 },
+      { key: 'iconCode', label: 'آیکن گزینه', kind: 'icon', lookup: 'profileIcons' },
       {
         key: 'isActive',
         label: 'فعال برای انتخاب کاربران',
@@ -607,6 +627,7 @@ export const resources: Record<ResourceKey, Resource> = {
     initial: { type: 1, isActive: true },
     payload: (draft) => ({
       title: stringValue(draft['title']).trim(),
+      iconCode: stringValue(draft['iconCode']).trim() || null,
       type: draft['type'],
       isActive: draft['isActive'],
     }),

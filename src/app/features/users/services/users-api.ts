@@ -6,9 +6,9 @@ import { SaveUser, UserViewModel } from '../models/user';
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
   private readonly http = inject(HttpClient);
-  list(search: string, skip: number, take: number) {
+  list(search: string, skip: number, take: number, scope = 'staff') {
     return this.http.get<Page<UserViewModel>>(`${API}/admin/users`, {
-      params: { search, skip, take },
+      params: { search, skip, take, scope },
     });
   }
   delete(user: UserViewModel) {

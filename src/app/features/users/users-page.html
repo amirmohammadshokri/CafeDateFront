@@ -1,10 +1,10 @@
 <div class="page-heading">
   <div>
     <div class="eyebrow">مدیریت حساب‌ها</div>
-    <h1>کاربران</h1>
-    <p>اطلاعات، وضعیت فعالیت و نقش‌های کاربران را مدیریت کنید.</p>
+    <h1>{{pageTitle}}</h1>
+    <p>حساب‌های کارکنان سایت، کاربران اپلیکیشن و صاحبان مکان در فهرست‌های جدا نمایش داده می‌شوند.</p>
   </div>
-  @if(session.has('Users.Create')) {<p-button
+  @if(scope==='staff' && session.has('Users.Create')) {<p-button
     label="کاربر جدید"
     icon="pi pi-plus"
     (onClick)="open(null)"
@@ -21,7 +21,7 @@
 <section class="data-panel">
   <div class="table-toolbar">
     <div class="panel-title">
-      <h2>فهرست کاربران</h2>
+      <h2>فهرست {{pageTitle}}</h2>
       <span class="count-badge">{{total() | number}}</span>
     </div>
     <div class="table-actions">
@@ -83,6 +83,9 @@
           <app-account-status-badge [active]="user.isActive" />
         </td>
         <td>
+          @if(scope==='app' && session.has('UserSubscriptions.Read')) {
+            <p-button icon="pi pi-credit-card" [text]="true" severity="secondary" [ariaLabel]="'تاریخچه اشتراک ' + user.userName" (onClick)="subscriptionHistory(user)" />
+          }
           @if(session.has('Users.Update')) {<p-button
             icon="pi pi-pencil"
             [text]="true"
@@ -246,4 +249,18 @@
       (cancelled)="deleteVisible=false"
     />
   </form>
+</app-base-modal>
+
+<app-base-modal [visible]="historyUser !== null" (visibleChange)="!$event && (historyUser=null)" [title]="'تاریخچه اشتراک — ' + (historyUser?.userName ?? '')" [busy]="historyLoading()" size="wide">
+  @if(historyLoading()) { <p role="status">در حال دریافت…</p> }
+  @if(historyError()) { <div class="alert error" role="alert">{{historyError()}}</div> }
+  @if(!historyLoading() && !historyError()) {
+    <p>تاریخ‌ها به وقت ایران هستند.</p>
+    <p-table [value]="history()" [scrollable]="true" [tableStyle]="{'min-width':'650px'}">
+      <ng-template #header><tr><th>پلن</th><th>وضعیت</th><th>نسخه</th><th>شروع</th><th>پایان</th><th>مبلغ ثبت‌شده</th></tr></ng-template>
+      <ng-template #body let-row><tr><td>{{historyPlan(row.planCode)}}</td><td>{{historyStatus(row.status)}}</td><td>{{row.versionNumber}}</td><td>{{historyDate(row.startedAt)}}</td><td>{{historyDate(row.expiresAt)}}</td><td>{{row.paidAmount === null ? '—' : (row.paidAmount | number)}}</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="6">اشتراکی برای این کاربر ثبت نشده است.</td></tr></ng-template>
+    </p-table>
+    <p-paginator [first]="historySkip" [rows]="20" [totalRecords]="historyTotal()" (onPageChange)="historyUser && subscriptionHistory(historyUser, $event.first ?? 0)" />
+  }
 </app-base-modal>

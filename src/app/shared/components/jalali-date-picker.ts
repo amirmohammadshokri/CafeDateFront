@@ -1,3 +1,4 @@
+import { PersianTimeField } from './persian-time-field';
 import {
   Component,
   computed,
@@ -31,6 +32,7 @@ const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 
 @Component({
   selector: 'app-jalali-date-picker',
+  imports: [PersianTimeField],
   templateUrl: './jalali-date-picker.html',
   styleUrl: './jalali-date-picker.scss',
   host: { '(document:click)': 'closeOutside($event)' },

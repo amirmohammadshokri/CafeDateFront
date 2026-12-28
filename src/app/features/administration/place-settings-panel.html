@@ -1,0 +1,59 @@
+<app-base-modal [visible]="true" (visibleChange)="!$event && closed.emit()" [title]="'آفرها و تعطیلی‌ها — ' + placeTitle()" [busy]="busy()" size="wide">
+  @if (error()) { <p class="alert error" role="alert">{{ error() }}</p> }
+  @if (success()) { <p class="alert success" role="status">{{ success() }}</p> }
+  @if (loading()) { <p role="status">در حال دریافت اطلاعات مکان…</p> }
+  @else {
+    <p-button label="تازه‌سازی" icon="pi pi-refresh" [outlined]="true" [disabled]="busy()" (onClick)="load()" />
+    @if (ready()) {
+    <section class="settings-section" aria-label="آفرهای مکان">
+      <h2>آفرهای مکان</h2>
+      @for (offer of offers(); track offer.publicId) {
+        <article class="offer-row">
+          <div><h3>{{ offer.title }}</h3><p>{{ offer.description }}</p>
+            <span class="resource-badge" [class.inactive]="!offer.isActive">{{ offer.isActive ? 'فعال' : 'غیرفعال' }}</span>
+            <span> · {{ offer.visitNumber ? 'مراجعه شماره ' + offer.visitNumber : 'همه مراجعه‌ها' }}</span>
+          </div>
+          @if (canUpdate()) {
+            <div class="row-tools">
+              <p-button icon="pi pi-pencil" [text]="true" ariaLabel="ویرایش آفر" [disabled]="busy()" (onClick)="edit(offer)" />
+              <p-button icon="pi pi-power-off" [text]="true" [ariaLabel]="offer.isActive ? 'غیرفعال کردن آفر' : 'فعال کردن آفر'" [disabled]="busy()" (onClick)="toggle(offer)" />
+            </div>
+          }
+        </article>
+      } @empty { <p>آفری برای این مکان ثبت نشده است.</p> }
+      @if (canUpdate()) {
+        <form #offerForm="ngForm" (ngSubmit)="saveOffer(offerForm)">
+          <fieldset [disabled]="busy()"><legend>{{ editing ? 'ویرایش آفر' : 'آفر جدید' }}</legend>
+            <label class="field">عنوان<input class="resource-control" name="title" [(ngModel)]="title" required maxlength="100" /></label>
+            <label class="field">توضیحات<textarea class="resource-control" name="description" [(ngModel)]="description" maxlength="500"></textarea></label>
+            <label class="field">شماره مراجعه (اختیاری)<input class="resource-control" type="number" name="visitNumber" [(ngModel)]="visitNumber" min="1" max="2147483647" step="1" /></label>
+            <app-form-actions [submitLabel]="editing ? 'ذخیره آفر' : 'افزودن آفر'" [busy]="busy()" [showCancel]="editing !== null" (cancelled)="edit(null)" />
+          </fieldset>
+        </form>
+      }
+    </section>
+    <section class="settings-section" aria-label="تقویم تعطیلی">
+      <h2>تقویم تعطیلی</h2>
+      <form #scheduleForm="ngForm" (ngSubmit)="saveSchedule(scheduleForm)">
+        <fieldset [disabled]="busy() || !canUpdate()"><legend>تعطیلی هفتگی</legend>
+          <div class="weekdays">@for (day of days; track day.value) {
+            <label><input class="resource-check" type="checkbox" [name]="'day-' + day.value" [ngModel]="schedule.weeklyClosedDays.includes(day.value)" (ngModelChange)="setDay(day.value, $event)" /> {{ day.title }}</label>
+          }</div>
+        </fieldset>
+        <fieldset [disabled]="busy() || !canUpdate()"><legend>استثناهای تاریخ</legend>
+          <p>وضعیت این تاریخ‌ها جایگزین تعطیلی هفتگی می‌شود؛ ساعت کاری مکان همچنان رعایت می‌شود.</p>
+          @for (entry of schedule.dateOverrides; track $index; let i = $index) {
+            <div class="date-row">
+              <label class="field">تاریخ<app-jalali-date-picker [inputId]="'closure-' + i" [name]="'date-' + i" [(ngModel)]="entry.date" [required]="true" [minDate]="today" /></label>
+              <label class="field">وضعیت<select class="resource-control" [name]="'closed-' + i" [(ngModel)]="entry.isClosed"><option [ngValue]="true">تعطیل</option><option [ngValue]="false">باز</option></select></label>
+              @if (canUpdate()) { <p-button icon="pi pi-trash" severity="danger" [text]="true" ariaLabel="حذف استثنا" [disabled]="busy()" (onClick)="schedule.dateOverrides.splice(i, 1)" /> }
+            </div>
+          } @empty { <p>استثنایی ثبت نشده است.</p> }
+          @if (canUpdate()) { <p-button label="افزودن تاریخ" icon="pi pi-plus" [outlined]="true" [disabled]="busy()" (onClick)="addDate()" /> }
+        </fieldset>
+        @if (canUpdate()) { <app-form-actions submitLabel="ذخیره تقویم" [busy]="busy()" [showCancel]="false" /> }
+      </form>
+    </section>
+    }
+  }
+</app-base-modal>

@@ -1,3 +1,5 @@
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { feedbackInterceptor } from './core/interceptors/feedback.interceptor';
 import { ApplicationConfig, LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import fa from '@angular/common/locales/fa';
@@ -82,9 +84,10 @@ const theme = definePreset(Aura, {
 });
 export const appConfig: ApplicationConfig = {
   providers: [
+    MessageService, ConfirmationService,
     { provide: LOCALE_ID, useValue: 'fa-IR' },
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([sessionInterceptor])),
+    provideHttpClient(withInterceptors([feedbackInterceptor, sessionInterceptor])),
     providePrimeNG({
       theme: { preset: theme, options: { darkModeSelector: false } },
       translation: {

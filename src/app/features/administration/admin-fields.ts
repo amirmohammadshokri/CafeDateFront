@@ -3,6 +3,7 @@ import { AdminRecord, Choice } from './admin-data';
 export type FieldValue = string | number | boolean | string[] | number[] | null;
 export type Draft = Record<string, FieldValue>;
 export type FieldKind =
+  | 'icon'
   | 'text'
   | 'textarea'
   | 'number'
@@ -20,6 +21,7 @@ export interface Field {
   group?: string;
   hint?: string;
   required?: boolean;
+  requiredWhen?: (draft: Draft) => boolean;
   maxLength?: number;
   min?: number;
   max?: number;

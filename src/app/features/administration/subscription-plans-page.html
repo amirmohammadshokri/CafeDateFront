@@ -34,6 +34,26 @@
         <dd>{{ (plan.draft?.versionNumber | number) ?? '—' }}</dd>
       </div>
     </dl>
+    @if (plan.published; as published) {
+      <details class="published-details">
+        <summary>قیمت‌ها و امکانات نسخهٔ منتشرشده</summary>
+        @if (plan.code === 1) { <p>رایگان</p> }
+        @for (price of published.prices; track price.period) {
+          <p>{{ periodTitle(price.period) }}: {{ price.price | number }} تومان · {{ price.giftBoostCount | number }} بوست هدیه</p>
+        }
+        <ul>
+          @for (feature of published.features; track feature.featurePublicId) {
+            <li>{{ featureTitle(feature.featurePublicId) }}:
+              @if (feature.isUnlimited) { بدون محدودیت }
+              @else {
+                @if (feature.hourlyLimit !== null) { سقف ساعتی {{ feature.hourlyLimit | number }} }
+                @if (feature.dailyLimit !== null) { · سقف روزانه {{ feature.dailyLimit | number }} }
+              }
+            </li>
+          } @empty { <li>قابلیتی در این نسخه ثبت نشده است.</li> }
+        </ul>
+      </details>
+    }
     <div class="plan-actions">
       @if (plan.draft) {
       <p-button

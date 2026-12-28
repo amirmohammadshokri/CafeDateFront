@@ -66,6 +66,18 @@ export interface AppFeature {
   isActive: boolean;
 }
 
+export interface PlaceOffer {
+  publicId: string;
+  title: string;
+  description: string | null;
+  visitNumber: number | null;
+  isActive: boolean;
+}
+export interface PlaceSchedule {
+  weeklyClosedDays: number[];
+  dateOverrides: { date: string; isClosed: boolean }[];
+}
+
 export type SubscriptionPlanAction = 'create' | 'delete' | 'publish' | 'activate' | 'deactivate';
 
 @Injectable({ providedIn: 'root' })
@@ -121,6 +133,11 @@ export class AdminData {
       .pipe(map((cities) => cities.map((city) => ({ value: city.publicId, label: city.name }))));
   }
 
+  facilityIconOptions() { return this.http.get<{code:string;title:string}[]>(API + '/admin/advantages/icon-options'); }
+
+  profileIconOptions() {
+    return this.http.get<{code:string;title:string}[]>(API + '/admin/user-info-settings/icon-options');
+  }
   profileOptions() {
     const load = (skip: number) =>
       this.http.get<Page<ProfileOption>>(API + '/me/profile/options', {
@@ -172,6 +189,24 @@ export class AdminData {
 
   saveBoostDuration(durationInMinutes: number) {
     return this.http.put<number>(this.path('boost-settings'), { durationInMinutes });
+  }
+
+  placeOffers(id: string) {
+    return this.http.get<{ offers: PlaceOffer[] }>(this.path('appointment-places', id) + '/settings/offers');
+  }
+  savePlaceOffer(id: string, offerId: string | null, input: Pick<PlaceOffer, 'title' | 'description' | 'visitNumber'>) {
+    const url = this.path('appointment-places', id) + '/settings/offers';
+    return offerId === null ? this.http.post<PlaceOffer>(url, input)
+      : this.http.put<PlaceOffer>(url + '/' + encodeURIComponent(offerId), input);
+  }
+  togglePlaceOffer(id: string, offer: PlaceOffer) {
+    return this.http.patch<PlaceOffer>(this.path('appointment-places', id) + '/settings/offers/' + encodeURIComponent(offer.publicId) + '/active', { isActive: !offer.isActive });
+  }
+  placeSchedule(id: string) {
+    return this.http.get<PlaceSchedule>(this.path('appointment-places', id) + '/settings/schedule');
+  }
+  savePlaceSchedule(id: string, input: PlaceSchedule) {
+    return this.http.put<PlaceSchedule>(this.path('appointment-places', id) + '/settings/schedule', input);
   }
 
   private path(resource: string, id?: string) {

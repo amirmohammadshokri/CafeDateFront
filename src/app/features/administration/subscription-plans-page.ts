@@ -103,6 +103,13 @@ export class SubscriptionPlansPage {
     );
   }
 
+  featureTitle(id: string) {
+    return this.features.find(feature => feature.publicId === id)?.title ?? 'قابلیت ثبت‌شده';
+  }
+  periodTitle(period: number) {
+    return periods.find(item => item.period === period)?.label ?? 'نامشخص';
+  }
+
   canPublish(plan: SubscriptionPlan) {
     const draft = plan.draft;
     return (

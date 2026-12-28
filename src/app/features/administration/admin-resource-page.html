@@ -5,6 +5,13 @@
   }
 </header>
 
+@if (key === 'advertising-plans') {
+<section class="advertising-guide" aria-label="راهنمای تبلیغات مکان‌ها">
+  <article><h2>بوست</h2><p>برای بیشتر دیده‌شدن در کوتاه‌مدت؛ مدت بسته از زمان فعال‌سازی محاسبه می‌شود.</p></article>
+  <article><h2>پروموشن</h2><p>برای حضور تبلیغاتی در بازهٔ مشخص؛ تاریخ شروع و پایان نمایش را مدیر تعیین می‌کند.</p></article>
+  <p class="advertising-note">محل نمایش فعلی: فهرست مکان‌های قرار. پرداخت و کیف پول هنوز فعال نیستند؛ بستهٔ پولی تا تأیید پرداخت فقط انتخاب می‌شود.</p>
+</section>
+}
 @if (key === 'profile-options' || key === 'selection-rules') {
 <nav class="resource-tabs" aria-label="تنظیمات پروفایل">
   <a routerLink="/profile-options" [class.active]="key === 'profile-options'">گزینه‌های پروفایل</a>
@@ -81,7 +88,9 @@
         <tr>
           @for (column of config.columns; track column.label) {
           <td [attr.dir]="column.ltr ? 'ltr' : null">
-            @if (column.key === 'isActive') {
+            @if (column.key === 'icon') {
+            <i [class]="iconClass(row['icon'])" aria-label="آیکن امکان"></i>
+            } @else if (column.key === 'isActive') {
             <span class="resource-badge" [class.inactive]="!row['isActive']"
               >{{ row['isActive'] ? 'فعال' : 'غیرفعال' }}</span
             >
@@ -90,6 +99,9 @@
           }
           <td>
             <div class="row-tools">
+              @if (key === 'appointment-places' && allowed('Read')) {
+              <p-button icon="pi pi-calendar" [text]="true" size="small" title="آفرها و تعطیلی‌ها" ariaLabel="آفرها و تعطیلی‌ها" (onClick)="settingsPlace = row" />
+              }
               @if (canEdit(row)) {
               <p-button
                 icon="pi pi-pencil"
@@ -186,6 +198,15 @@
   <p class="resource-identifier">شناسه <bdi>{{ id(current) }}</bdi></p>
   }
   <form #editor="ngForm" (ngSubmit)="save(editor)">
+    @if (key === 'advertising-plans' && !current) {
+      <fieldset class="advertising-templates" [disabled]="saving() || editorLoading()"><legend>شروع با الگوی آماده</legend>
+        @for (template of advertisingTemplates; track template.id) {
+          <p-button type="button" [label]="template.title" [outlined]="true" [disabled]="saving() || editorLoading()" (onClick)="applyAdvertisingTemplate(template.id)" />
+        }
+        <small class="muted">عنوان و زمان‌بندی نمونه وارد می‌شود؛ پیش از ثبت، قیمت و تاریخ‌ها را بررسی کنید.</small>
+      </fieldset>
+    }
+
     @for (group of groups(); track group.title) {
     <section class="resource-form-group">
       @if (group.title) {
@@ -195,7 +216,7 @@
         @for (field of group.fields; track field.key) {
         <div class="field" [class.full]="field.kind === 'textarea' || field.kind === 'multiple'">
           <label [for]="'editor-' + field.key"
-            >{{ field.label }} @if (field.required) { <span>*</span> }</label
+            >{{ field.label }} @if (isRequired(field)) { <span>*</span> }</label
           >
           @if (field.kind === 'date' || field.kind === 'datetime-local') {
           <app-jalali-date-picker
@@ -203,7 +224,7 @@
             [name]="field.key"
             [(ngModel)]="draft[field.key]"
             [disabled]="disabled(field)"
-            [required]="field.required ?? false"
+            [required]="isRequired(field)"
             [withTime]="field.kind === 'datetime-local'"
             [limitToToday]="field.key === 'birthDate'"
             [minDate]="dateBound(field.minDateKey)"
@@ -226,11 +247,19 @@
             [name]="field.key"
             [(ngModel)]="draft[field.key]"
             [disabled]="disabled(field)"
-            [required]="field.required ?? false"
+            [required]="isRequired(field)"
             [maxlength]="field.maxLength ?? null"
             [attr.dir]="field.ltr ? 'ltr' : null"
           ></textarea>
-          } @case ('select') {
+          } @case ('icon') {
+<div class="profile-icon-grid" role="group" [attr.aria-label]="field.label">
+  @for (option of choices(field); track option.value) {
+    <button type="button" class="profile-icon-choice" [class.selected]="draft[field.key] === option.value" [disabled]="disabled(field)" [title]="option.label" [attr.aria-label]="option.label" [attr.aria-pressed]="draft[field.key] === option.value" (click)="draft[field.key] = option.value">
+      <i [class]="iconClass(option.value)" aria-hidden="true"></i>
+    </button>
+  }
+</div>
+} @case ('select') {
           <select
             class="resource-control"
             [id]="'editor-' + field.key"
@@ -238,7 +267,7 @@
             [(ngModel)]="draft[field.key]"
             (ngModelChange)="field.key === 'provincePublicId' && loadCities(true)"
             [disabled]="disabled(field)"
-            [required]="field.required ?? false"
+            [required]="isRequired(field)"
           >
             <option [ngValue]="null">
               {{ field.lookup === 'cities' && citiesLoading() ? 'در حال بارگذاری…' : 'انتخاب کنید'
@@ -268,7 +297,9 @@
             display="chip"
             placeholder="انتخاب گزینه‌ها"
           />
-          } @case ('number') {
+          } @case ('time') {
+ <app-persian-time-field [inputId]="'editor-' + field.key" [name]="field.key" [(ngModel)]="draft[field.key]" [disabled]="disabled(field)" [required]="isRequired(field)" />
+ } @case ('number') {
           <input
             class="resource-control"
             type="number"
@@ -276,7 +307,7 @@
             [name]="field.key"
             [(ngModel)]="draft[field.key]"
             [disabled]="disabled(field)"
-            [required]="field.required ?? false"
+            [required]="isRequired(field)"
             [min]="field.min ?? null"
             [max]="maximum(field) ?? null"
             [step]="field.step ?? '1'"
@@ -290,8 +321,7 @@
             [name]="field.key"
             [(ngModel)]="draft[field.key]"
             [disabled]="disabled(field)"
-            [required]="field.required ?? false"
-            [attr.step]="field.kind === 'time' ? 1 : null"
+            [required]="isRequired(field)"
             [maxlength]="field.maxLength ?? null"
             [attr.dir]="field.ltr ? 'ltr' : null"
           />
@@ -311,6 +341,17 @@
         }
       </div>
     </section>
+    }
+    @if (key === 'advertising-plans') {
+      @let preview = advertisingPreview();
+      <section class="advertising-preview" aria-label="پیش‌نمایش بسته برای صاحب مکان">
+        <small>پیش‌نمایش بسته برای صاحب مکان</small>
+        <h3>{{ preview.title }}</h3><span class="resource-badge">{{ preview.type }}</span>
+        <p>{{ preview.description }}</p>
+        <dl><div><dt>محل نمایش</dt><dd>فهرست مکان‌های قرار</dd></div><div><dt>قیمت</dt><dd>{{ preview.price }}</dd></div><div><dt>مدت</dt><dd>{{ preview.timing }}</dd></div></dl>
+        <p>{{ preview.activation }}</p><p>{{ preview.ranking }}</p>
+        <small class="muted">این بسته شامل بنر، نشان تبلیغاتی نقشه یا تضمین جذب مشتری نیست.</small>
+      </section>
     }
     <app-form-actions
       [busy]="saving()"
@@ -342,3 +383,8 @@
   </form>
   }
 </app-base-modal>
+
+
+@if (settingsPlace; as place) {
+  <app-place-settings-panel [placeId]="id(place)" [placeTitle]="cell(place, config.columns[0]!)" [canUpdate]="allowed('Update')" (closed)="settingsPlace = null; load()" />
+}

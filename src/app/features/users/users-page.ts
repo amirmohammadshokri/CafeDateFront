@@ -1,3 +1,7 @@
+import { ActivatedRoute } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { API } from '../../core/configuration/api';
+import { Page } from '../../shared/models/page';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,6 +31,11 @@ import { UserViewModel } from './models/user';
 import { PasswordForm } from '../account/password-form';
 import { UsersApi } from './services/users-api';
 import { RolesApi } from '../roles/services/roles-api';
+interface SubscriptionHistoryRow {
+  publicId: string; planCode: number; period: number | null; status: number; versionNumber: number;
+  createdAt: string; startedAt: string | null; expiresAt: string | null; paidAmount: number | null;
+}
+
 @Component({
   selector: 'app-users-page',
   imports: [
@@ -47,6 +56,29 @@ import { RolesApi } from '../roles/services/roles-api';
   templateUrl: './users-page.html',
 })
 export class UsersPage implements OnInit {
+  private readonly route=inject(ActivatedRoute);
+  readonly scope=this.route.snapshot.data['accountScope']??'staff';
+  readonly pageTitle=this.scope==='staff'?'کارکنان سایت':this.scope==='owners'?'صاحبان مکان':'کاربران اپلیکیشن';
+  private readonly http = inject(HttpClient);
+  readonly history = signal<SubscriptionHistoryRow[]>([]);
+  readonly historyLoading = signal(false);
+  readonly historyError = signal('');
+  readonly historyTotal = signal(0);
+  historyUser: UserViewModel | null = null;
+  historySkip = 0;
+  subscriptionHistory(user: UserViewModel, skip = 0): void {
+    if (!this.session.has('UserSubscriptions.Read') || this.historyLoading()) return;
+    this.historyUser = user; this.historySkip = skip;
+    this.history.set([]); this.historyError.set(''); this.historyLoading.set(true);
+    this.http.get<Page<SubscriptionHistoryRow>>(`${API}/admin/users/${encodeURIComponent(user.publicId)}/subscriptions`, {params: {skip, take: 20}})
+      .pipe(finalize(() => this.historyLoading.set(false)), takeUntilDestroyed(this.destroy))
+      .subscribe({next: page => {this.history.set(page.items); this.historyTotal.set(page.totalCount);}, error: err => this.historyError.set(applyApiError(err))});
+  }
+  historyDate(value: string | null): string {
+    return value ? new Intl.DateTimeFormat('fa-IR', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran'}).format(new Date(value)) : '—';
+  }
+  historyPlan(code: number): string { return ({1:'رایگان', 2:'پلاس', 3:'پرو'} as Record<number,string>)[code] ?? 'نامشخص'; }
+  historyStatus(code: number): string { return ({1:'در انتظار',2:'فعال',3:'متوقف',4:'منقضی',5:'ارتقایافته'} as Record<number,string>)[code] ?? 'نامشخص'; }
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(UsersApi);
   private readonly rolesApi = inject(RolesApi);
@@ -141,7 +173,7 @@ export class UsersPage implements OnInit {
         switchMap(() => {
           this.loading.set(true);
           this.error.set('');
-          return this.api.list(this.search, this.skip, this.take).pipe(
+          return this.api.list(this.search, this.skip, this.take, this.scope).pipe(
             catchError((error) => {
               this.error.set(applyApiError(error));
               return EMPTY;

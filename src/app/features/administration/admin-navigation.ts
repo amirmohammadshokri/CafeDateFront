@@ -9,7 +9,7 @@ interface Destination extends ManagementAccess {
 
 export const usersManagement: Destination = {
   path: 'users',
-  title: 'حساب‌های کاربری',
+  title: 'کارکنان سایت',
   icon: 'pi-users',
   permissionGroup: 'Users',
   actions: ['Create', 'Update', 'Delete', 'ResetPassword'],
@@ -21,6 +21,9 @@ export const rolesManagement: Destination = {
   permissionGroup: 'Roles',
   actions: ['Create', 'Update', 'Delete'],
 };
+
+const appAccounts: Destination = {path:'app-users',title:'حساب‌های کاربران اپلیکیشن',icon:'pi-users',permissionGroup:'Users',actions:['Read']};
+const venueOwners: Destination = {path:'venue-owners',title:'حساب‌های صاحبان مکان',icon:'pi-briefcase',permissionGroup:'Users',actions:['Read']};
 
 const userResources: Destination[] = [
   {
@@ -39,6 +42,7 @@ const userResources: Destination[] = [
   },
 ];
 
+const venueReviews: Destination = {path:'venue-reviews',title:'بررسی هویت مکان‌ها',icon:'pi-verified',permissionGroup:'VenueReviews',actions:['Read']};
 const appointmentPlaceResources: Destination[] = [
   {
     path: 'appointment-places',
@@ -98,9 +102,16 @@ const selectionRules: ManagementAccess & { path: string } = {
   actions: ['Update'],
 };
 
+const financeResources: Destination[] = [
+  {path:'finance', title:'گزارش مالی سایت', icon:'pi-chart-bar', permissionGroup:'Finance', actions:['Read']},
+  {path:'finance-users', title:'مالی کاربران اپلیکیشن', icon:'pi-wallet', permissionGroup:'Finance', actions:['Read']},
+  {path:'finance-venues', title:'مالی محل‌های قرار', icon:'pi-building', permissionGroup:'Finance', actions:['Read']},
+];
+
 export const adminGroups = [
-  { title: 'کاربران اپلیکیشن', destinations: [...userResources, subscriptionPlans, features] },
-  { title: 'مکان‌های ملاقات (Appointment Place)', destinations: appointmentPlaceResources },
+  {title:'مدیریت مالی', destinations:financeResources},
+  { title: 'کاربران اپلیکیشن', destinations: [appAccounts, ...userResources, subscriptionPlans, features] },
+  { title: 'مکان‌های ملاقات (Appointment Place)', destinations: [venueOwners,venueReviews,...appointmentPlaceResources] },
   { title: 'تبلیغات کاربران اپلیکیشن', destinations: [boostPackages, boostSettings] },
   { title: 'تبلیغات مکان‌ها', destinations: [advertisingPlans] },
   { title: 'دسترسی‌های مدیریتی', destinations: [usersManagement, rolesManagement] },
@@ -108,6 +119,9 @@ export const adminGroups = [
 export const adminDestinations = adminGroups.flatMap((group) => group.destinations);
 
 export const adminResourceRoutes: Routes = [
+  {path:venueReviews.path,canActivate:[managementGuard],data:{management:venueReviews,operation:venueReviews.path},loadComponent:()=>import('./operations-page').then(m=>m.OperationsPage)},
+  ...[appAccounts,venueOwners].map(management=>({path:management.path,canActivate:[managementGuard],data:{management,accountScope:management.path==='app-users'?'app':'owners'},loadComponent:()=>import('../users/users-page').then(m=>m.UsersPage)})),
+  ...financeResources.map(management => ({path:management.path, canActivate:[managementGuard], data:{management,operation:management.path}, loadComponent:()=>import('./operations-page').then(m=>m.OperationsPage)})),
   ...[
     ...userResources,
     ...appointmentPlaceResources,

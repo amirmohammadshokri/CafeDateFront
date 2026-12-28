@@ -58,3 +58,6 @@
   width: fit-content;
   margin-block-end: 8px;
 }
+
+.published-details { margin-block: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; }
+.published-details summary { cursor: pointer; color: var(--accent); }
