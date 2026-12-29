@@ -72,7 +72,7 @@ summary:focus-visible {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: 46px;
   padding: 8px 12px;
   border: 1px solid var(--sidebar-border);
   border-radius: 9px;
@@ -80,7 +80,7 @@ summary:focus-visible {
   color: var(--sidebar-text);
   cursor: pointer;
   text-align: start;
-  font-size: 13px;
+  font-size: 14px;
 }
 .sidebar-group-toggle:is(:hover, [aria-expanded="true"]) {
   background: var(--sidebar-border);
@@ -93,14 +93,14 @@ summary:focus-visible {
   margin-inline-start: 10px;
 }
 .sidebar nav a {
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 7px 12px;
   border-radius: 10px;
   color: var(--sidebar-muted);
-  font-size: 15px;
+  font-size: 16px;
 }
 .sidebar nav a:hover {
   background: var(--sidebar-border);
@@ -776,7 +776,7 @@ a.quick-card:hover {
 }
 
 .navigation-drawer.p-drawer {
-  width: min(320px, 90vw);
+  width: min(340px, 90vw);
   border: 0;
 }
 .navigation-drawer .p-drawer-header {
@@ -905,13 +905,13 @@ a.quick-card:hover {
   transition: margin-inline-start 180ms ease;
 }
 .workspace.sidebar-visible {
-  margin-inline-start: 268px;
+  margin-inline-start: var(--sidebar-width);
 }
 app-sidebar > .sidebar {
   position: fixed;
   inset-block: 0;
   inset-inline-start: 0;
-  width: 268px;
+  width: var(--sidebar-width);
   border-inline-end: 1px solid var(--sidebar-border);
   overflow-y: auto;
 }
@@ -1007,7 +1007,7 @@ app-sidebar > .sidebar {
   color: var(--danger);
   cursor: pointer;
   text-align: start;
-  font-size: 14px;
+  font-size: 15px;
 }
 .sidebar-logout:hover {
   background: var(--danger-soft);
