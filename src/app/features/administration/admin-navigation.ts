@@ -116,18 +116,32 @@ const storageMonitoring: Destination = {
   actions: ['Read'],
 };
 
+const grafanaDashboard: Destination = {
+  path: 'grafana-dashboard',
+  title: 'داشبورد Grafana',
+  icon: 'pi-chart-line',
+  permissionGroup: 'GrafanaDashboard',
+  actions: ['Read'],
+};
+
 export const adminGroups = [
   {title:'مدیریت مالی', destinations:financeResources},
   { title: 'کاربران اپلیکیشن', destinations: [appAccounts, ...userResources, subscriptionPlans, features] },
   { title: 'مکان‌های ملاقات (Appointment Place)', destinations: [venueOwners,venueReviews,...appointmentPlaceResources] },
   { title: 'تبلیغات کاربران اپلیکیشن', destinations: [boostPackages, boostSettings] },
   { title: 'تبلیغات مکان‌ها', destinations: [advertisingPlans] },
-  { title: 'پایش سامانه', destinations: [storageMonitoring] },
+  { title: 'پایش سامانه', destinations: [storageMonitoring, grafanaDashboard] },
   { title: 'دسترسی‌های مدیریتی', destinations: [usersManagement, rolesManagement] },
 ];
 export const adminDestinations = adminGroups.flatMap((group) => group.destinations);
 
 export const adminResourceRoutes: Routes = [
+  {
+    path: grafanaDashboard.path,
+    canActivate: [managementGuard],
+    data: { management: grafanaDashboard },
+    loadComponent: () => import('./grafana-dashboard-page').then((module) => module.GrafanaDashboardPage),
+  },
   {
     path: storageMonitoring.path,
     canActivate: [managementGuard],

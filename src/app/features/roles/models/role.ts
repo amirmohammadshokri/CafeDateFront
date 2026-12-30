@@ -45,6 +45,7 @@ export const permissionLabels: Record<string, string> = {
   'StorageMonitoring.Read': 'نمایش سلامت و حجم ذخیره‌سازی',
   'StorageMonitoring.ListFiles': 'نمایش فهرست فایل‌های ذخیره‌شده',
   'StorageMonitoring.ViewContent': 'مشاهدهٔ محتوای فایل‌ها و پخش صوت چت',
+  'GrafanaDashboard.Read': 'مشاهدهٔ داشبورد Grafana',
 };
 
 export const permissionGroupLabels: Record<string, string> = {
@@ -59,4 +60,5 @@ export const permissionGroupLabels: Record<string, string> = {
   BoostPackages: 'بسته‌های بوست',
   BoostSettings: 'مدت بوست',
   StorageMonitoring: 'پایش ذخیره‌سازی',
+  GrafanaDashboard: 'داشبورد Grafana',
 };
