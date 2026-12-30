@@ -1,0 +1,172 @@
+<section class="storage-monitoring" dir="rtl" aria-labelledby="storage-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="storage-title">وضعیت ذخیره‌سازی</h1>
+      @if (status(); as data) {
+        <p>مقصد فعلی {{ data.provider === 'Local' ? 'دیسک محلی' : 'ذخیره‌ساز سازگار با S3' }}</p>
+      }
+    </div>
+    <p-button label="تازه‌سازی" icon="pi pi-refresh" [outlined]="true"
+      [disabled]="loading()" (onClick)="refresh.next()" />
+  </header>
+
+  @if (failed()) {
+    <p class="storage-feedback" role="alert">
+      دریافت وضعیت امکان‌پذیر نبود.
+      @if (status()) { زمان آخرین بررسی در هر کارت آمده است. }
+    </p>
+  }
+  @if (loading() && !status()) {
+    <p role="status">در حال دریافت وضعیت ذخیره‌سازی…</p>
+  }
+  @if (status(); as data) {
+    <dl class="storage-overview">
+      <div>
+        <dt>سلامت دسته‌ها</dt>
+        <dd>{{ numberFormat.format(overview().healthy) }} از {{ numberFormat.format(data.categories.length) }} سالم</dd>
+      </div>
+      <div>
+        <dt>تعداد کل فایل‌ها</dt>
+        <dd>{{ overview().complete ? numberFormat.format(overview().count) : 'در انتظار شمارش' }}</dd>
+      </div>
+      <div>
+        <dt>حجم کل فایل‌ها</dt>
+        <dd>{{ overview().complete ? size(overview().bytes) : 'در انتظار محاسبه' }}</dd>
+      </div>
+    </dl>
+    @if (overview().outdated) {
+      <p class="storage-feedback" role="status">به‌روزرسانی شمارش بعضی دسته‌ها ناموفق بود. زمان آخرین شمارش در هر کارت آمده است.</p>
+    }
+    <section class="storage-chart" aria-labelledby="storage-chart-title">
+      <header class="storage-card-heading">
+        <h2 id="storage-chart-title">توزیع فایل‌ها در دسته‌ها</h2>
+        <div class="chart-options" role="group" aria-label="معیار نمودار">
+          <button type="button" class="p-button p-component p-button-sm" [class.p-button-outlined]="chartMode() !== 'bytes'"
+            [attr.aria-pressed]="chartMode() === 'bytes'" (click)="chartMode.set('bytes')">حجم مصرفی</button>
+          <button type="button" class="p-button p-component p-button-sm" [class.p-button-outlined]="chartMode() !== 'count'"
+            [attr.aria-pressed]="chartMode() === 'count'" (click)="chartMode.set('count')">تعداد فایل</button>
+        </div>
+      </header>
+      <ul class="chart-rows">
+        @for (row of chartRows(); track row.category) {
+          <li [attr.data-category]="row.category">
+            <span>{{ row.label }}</span>
+            <span class="chart-track" aria-hidden="true"><span [style.inline-size.%]="row.share"></span></span>
+            <strong>{{ row.value }}</strong>
+          </li>
+        }
+      </ul>
+    </section>
+    <div class="storage-cards">
+      @for (category of data.categories; track category.category) {
+        <article class="storage-card">
+          <div class="storage-card-heading">
+            <h2>{{ description[category.category] }}</h2>
+            <span class="probe-status"
+              [class.healthy]="category.healthy === true && !category.stale"
+              [class.unhealthy]="category.healthy === false && !category.stale">
+              {{ label(category) }}
+            </span>
+          </div>
+          @if (category.bucket) {
+            <code dir="ltr">{{ category.bucket }}</code>
+          }
+          <dl>
+            <div><dt>تعداد فایل‌ها</dt><dd>{{ category.usage.fileCount === null ? '—' : numberFormat.format(category.usage.fileCount) }}</dd></div>
+            <div><dt>حجم فایل‌ها</dt><dd>{{ size(category.usage.totalBytes) }}</dd></div>
+            <div><dt>آخرین شمارش</dt><dd>{{ date(category.usage.measuredAt) }}</dd></div>
+            <div><dt>آخرین بررسی</dt><dd>{{ date(category.checkedAt) }}</dd></div>
+            <div><dt>آخرین نتیجهٔ موفق</dt><dd>{{ date(category.lastSuccessAt) }}</dd></div>
+            @if (category.durationMilliseconds !== null) {
+              <div><dt>زمان بررسی</dt><dd>{{ numberFormat.format(category.durationMilliseconds) }} میلی‌ثانیه</dd></div>
+            }
+            @if (category.failedOperation; as operation) {
+              <div><dt>مرحلهٔ خطا</dt><dd>{{ operations[operation] }}</dd></div>
+              <div><dt>خطاهای پیاپی</dt><dd>{{ numberFormat.format(category.consecutiveFailures) }}</dd></div>
+            }
+          </dl>
+          @if (canListFiles()) {
+            <p-button label="فایل‌های این دسته" icon="pi pi-list"
+              size="small" [text]="true" (onClick)="showFiles(category.category)" />
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (fileRequest(); as request) {
+  <p-dialog [(visible)]="filesVisible" [header]="description[request.category]"
+    [modal]="true" [style]="{ width: 'min(94vw, 52rem)' }" [draggable]="false" [resizable]="false"
+    (onHide)="closePreview()">
+    <div dir="rtl">
+      @if (previewRequest(); as selected) {
+        <div class="preview-toolbar">
+          <p-button label="بازگشت به فهرست" size="small" [outlined]="true" (onClick)="closePreview()" />
+          <code dir="ltr">{{ selected.key }}</code>
+        </div>
+        @if (previewError(); as error) {
+          <p role="alert">{{ error }}</p>
+        } @else if (preview(); as file) {
+          <div class="file-preview">
+            @switch (file.kind) {
+              @case ('image') {
+                <img [src]="file.url" [alt]="description[selected.category]"
+                  (error)="previewError.set('تصویر قابل نمایش نیست.')" />
+              }
+              @case ('audio') {
+                <audio [src]="file.url" controls preload="metadata" aria-label="پخش صوت چت"
+                  (error)="previewError.set('فایل صوتی قابل پخش نیست.')"></audio>
+              }
+              @case ('pdf') {
+                <iframe [src]="file.pdfSource" title="پیش‌نمایش مدرک PDF" referrerpolicy="no-referrer"></iframe>
+                <a [href]="file.url" target="_blank" rel="noopener noreferrer">باز کردن PDF در تب جدا</a>
+              }
+            }
+          </div>
+        } @else {
+          <p role="status">در حال دریافت محتوا…</p>
+        }
+      } @else if (fileListFailed()) {
+        <p role="alert">دریافت فهرست فایل‌ها ممکن نشد.</p>
+        <p-button label="تلاش دوباره" size="small" (onClick)="refreshFiles()" />
+      } @else if (files(); as page) {
+        @if (page.files.length > 0) {
+          <div class="file-table-scroll">
+            <table class="file-table">
+              <thead>
+                <tr>
+                  <th scope="col">کلید فایل در ذخیره‌ساز</th><th scope="col">حجم</th><th scope="col">آخرین تغییر</th>
+                  @if (page.files[0]?.previewRef) { <th scope="col">محتوا</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (file of page.files; track file.key) {
+                  <tr>
+                    <td><code dir="ltr">{{ file.key }}</code></td><td>{{ size(file.sizeBytes) }}</td><td>{{ date(file.modifiedAt) }}</td>
+                    @if (file.previewRef; as reference) {
+                      <td><p-button [label]="request.category === 'chat-audio' ? 'پخش' : 'نمایش'" size="small"
+                        (onClick)="openPreview(request.category, file.key, reference)" /></td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p>در این صفحه فایلی پیدا نشد.</p>
+        }
+        @if (request.previous.length || page.nextCursor) {
+          <div class="file-pagination">
+            <p-button label="صفحهٔ قبل" size="small" [outlined]="true"
+              [disabled]="request.previous.length === 0" (onClick)="previousFiles()" />
+            <p-button label="صفحهٔ بعد" size="small" [outlined]="true"
+              [disabled]="!page.nextCursor" (onClick)="nextFiles()" />
+          </div>
+        }
+      } @else {
+        <p role="status">در حال دریافت فهرست فایل‌ها…</p>
+      }
+    </div>
+  </p-dialog>
+}

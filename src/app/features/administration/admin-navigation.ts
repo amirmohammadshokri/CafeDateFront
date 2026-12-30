@@ -108,17 +108,32 @@ const financeResources: Destination[] = [
   {path:'finance-venues', title:'مالی محل‌های قرار', icon:'pi-building', permissionGroup:'Finance', actions:['Read']},
 ];
 
+const storageMonitoring: Destination = {
+  path: 'storage-monitoring',
+  title: 'وضعیت ذخیره‌سازی',
+  icon: 'pi-database',
+  permissionGroup: 'StorageMonitoring',
+  actions: ['Read'],
+};
+
 export const adminGroups = [
   {title:'مدیریت مالی', destinations:financeResources},
   { title: 'کاربران اپلیکیشن', destinations: [appAccounts, ...userResources, subscriptionPlans, features] },
   { title: 'مکان‌های ملاقات (Appointment Place)', destinations: [venueOwners,venueReviews,...appointmentPlaceResources] },
   { title: 'تبلیغات کاربران اپلیکیشن', destinations: [boostPackages, boostSettings] },
   { title: 'تبلیغات مکان‌ها', destinations: [advertisingPlans] },
+  { title: 'پایش سامانه', destinations: [storageMonitoring] },
   { title: 'دسترسی‌های مدیریتی', destinations: [usersManagement, rolesManagement] },
 ];
 export const adminDestinations = adminGroups.flatMap((group) => group.destinations);
 
 export const adminResourceRoutes: Routes = [
+  {
+    path: storageMonitoring.path,
+    canActivate: [managementGuard],
+    data: { management: storageMonitoring },
+    loadComponent: () => import('./storage-monitoring-page').then((module) => module.StorageMonitoringPage),
+  },
   {path:venueReviews.path,canActivate:[managementGuard],data:{management:venueReviews,operation:venueReviews.path},loadComponent:()=>import('./operations-page').then(m=>m.OperationsPage)},
   ...[appAccounts,venueOwners].map(management=>({path:management.path,canActivate:[managementGuard],data:{management,accountScope:management.path==='app-users'?'app':'owners'},loadComponent:()=>import('../users/users-page').then(m=>m.UsersPage)})),
   ...financeResources.map(management => ({path:management.path, canActivate:[managementGuard], data:{management,operation:management.path}, loadComponent:()=>import('./operations-page').then(m=>m.OperationsPage)})),

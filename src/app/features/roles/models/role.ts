@@ -42,6 +42,9 @@ export const permissionLabels: Record<string, string> = {
   'BoostPackages.Delete': 'حذف بسته بوست',
   'BoostSettings.Read': 'نمایش مدت بوست',
   'BoostSettings.Update': 'تغییر مدت بوست',
+  'StorageMonitoring.Read': 'نمایش سلامت و حجم ذخیره‌سازی',
+  'StorageMonitoring.ListFiles': 'نمایش فهرست فایل‌های ذخیره‌شده',
+  'StorageMonitoring.ViewContent': 'مشاهدهٔ محتوای فایل‌ها و پخش صوت چت',
 };
 
 export const permissionGroupLabels: Record<string, string> = {
@@ -55,4 +58,5 @@ export const permissionGroupLabels: Record<string, string> = {
   UserSubscriptions: 'اشتراک کاربران',
   BoostPackages: 'بسته‌های بوست',
   BoostSettings: 'مدت بوست',
+  StorageMonitoring: 'پایش ذخیره‌سازی',
 };
